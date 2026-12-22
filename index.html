@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box} body{font-family:Arial,sans-serif;margin:0;padding:0;background:#f4f4f4;padding-bottom:80px}
 .header{background:#2c3e50;color:white;padding:18px 15px 14px;text-align:center;position:sticky;top:0;z-index:10}
-.header h1{margin:0;font-size:22px;letter-spacing:0.5px}
+.header h1{margin:0;font-size:22px}
 .header p{margin:4px 0 0;font-size:16px;opacity:.9}
 .summary{display:flex;gap:8px;padding:12px}
 .summary div{flex:1;background:white;padding:12px 5px;border-radius:10px;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.08)}
@@ -28,10 +28,11 @@ button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;bo
 .item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #eee;gap:8px}
 .delete{background:#e74c3c;width:auto;padding:6px 11px;margin:0;font-size:13px}
 .report{background:#eaf2f8;border-left:4px solid #2980b9;padding:12px;border-radius:6px;margin-top:10px}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;border-top:1px solid #ddd;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:20}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;border-top:1px solid #ddd;padding:6px 0;z-index:20}
 .bottom-nav button{background:none;color:#777;margin:0;padding:6px 2px;font-size:11px;border-radius:0}
-.bottom-nav button.active{color:#2c3e50}
+.bottom-nav button.active{color:#2c3e50;font-weight:bold}
 .bottom-nav span{font-size:22px;display:block;line-height:1}
+#status{font-size:12px;text-align:center;color:#e74c3c;padding:0 12px 6px}
 @media print{body{padding-bottom:0}.no-print{display:none!important}.card{box-shadow:none;border:1px solid #ccc}}
 </style>
 </head>
@@ -47,8 +48,8 @@ button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;bo
   <div><small>Total Expenses</small><div class="expense" id="totalExpense">UGX 0</div></div>
   <div><small>Balance</small><div class="balance" id="balance">UGX 0</div></div>
 </div>
+<div id="status"></div>
 
-<!-- COLLECTIONS PAGE -->
 <div id="pageCollections">
   <div class="card no-print">
     <label for="parish">Sub-parish Name:</label>
@@ -62,12 +63,16 @@ button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;bo
       <option value="Tithe">Tithe</option>
       <option value="Donation">Donation</option>
       <option value="Other">Other</option>
+      <option value="__CUSTOM__">✏️ Type Your Own...</option>
     </select>
+    <div id="customTypeWrap" class="hidden">
+      <label for="customType">Type Your Collection Type:</label>
+      <input type="text" id="customType" placeholder="e.g. Easter Collection, Building Fund...">
+    </div>
     <button id="saveBtn" type="button">Save Collection</button>
   </div>
 </div>
 
-<!-- EXPENSES PAGE -->
 <div id="pageExpenses" class="hidden">
   <div class="card no-print">
     <label for="expenseTitle">Expense For:</label>
@@ -82,12 +87,16 @@ button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;bo
       <option value="Charity">Charity</option>
       <option value="Transport">Transport</option>
       <option value="Other">Other</option>
+      <option value="__CUSTOM__">✏️ Type Your Own...</option>
     </select>
+    <div id="customCatWrap" class="hidden">
+      <label for="customCategory">Type Your Category:</label>
+      <input type="text" id="customCategory" placeholder="e.g. Cleaning, Security...">
+    </div>
     <button id="saveExpenseBtn" type="button">Save Expense</button>
   </div>
 </div>
 
-<!-- REPORT PAGE -->
 <div id="pageReport" class="hidden">
   <div class="card no-print">
     <label for="reportMonth">Select Month:</label>
@@ -97,7 +106,6 @@ button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;bo
   </div>
 </div>
 
-<!-- LIST - SHOWS ON COLLECTIONS & EXPENSES -->
 <div class="card" id="listCard">
   <h3 id="listTitle" style="margin:0 0 10px">All Collections</h3>
   <div class="filters no-print">
@@ -122,7 +130,6 @@ button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;bo
   <div id="printArea"></div>
 </div>
 
-<!-- EXPORT PAGE -->
 <div id="pageExport" class="hidden">
   <div class="card no-print">
     <h2 style="text-align:center;margin-top:0">Export / Print / Backup</h2>
@@ -136,7 +143,6 @@ button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;bo
   </div>
 </div>
 
-<!-- BOTTOM ICON NAV -->
 <div class="bottom-nav no-print">
   <button id="navCollections" class="active" type="button"><span>💰</span>Collections</button>
   <button id="navExpenses" type="button"><span>🧾</span>Expenses</button>
@@ -145,22 +151,23 @@ button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;bo
 </div>
 
 <script>
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY_HERE",
-  authDomain: "PASTE_YOUR_AUTH_DOMAIN_HERE",
-  databaseURL: "PASTE_YOUR_DATABASE_URL_HERE",
-  projectId: "PASTE_YOUR_PROJECT_ID_HERE",
-  storageBucket: "PASTE_YOUR_STORAGE_BUCKET_HERE",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID_HERE",
-  appId: "PASTE_YOUR_APP_ID_HERE"
+  apiKey: "AIzaSyAmQqz6BqXgZC1EQbrXzFfr1wM37RK3qpg",
+  authDomain: "parish-finance-manager-2026.firebaseapp.com",
+  databaseURL: "https://parish-finance-manager-2026-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "parish-finance-manager-2026",
+  storageBucket: "parish-finance-manager-2026.firebasestorage.app",
+  messagingSenderId: "375294550637",
+  appId: "1:375294550637:web:d6f4eebef3c72b1e12d564",
+  measurementId: "G-GLQJKG6QET"
 };
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-const collectionsRef = db.ref('collections');
-const expensesRef = db.ref('expenses');
+// ===== 2. NAVIGATION - WORKS EVEN IF FIREBASE FAILS =====
 let currentView = 'collections';
 let allCollections = {};
 let allExpenses = {};
+let db = null, collectionsRef = null, expensesRef = null;
 
 function showPage(view){
   currentView = view;
@@ -182,24 +189,60 @@ document.getElementById('navExpenses').addEventListener('click',()=>showPage('ex
 document.getElementById('navReport').addEventListener('click',()=>showPage('report'));
 document.getElementById('navExport').addEventListener('click',()=>showPage('export'));
 
+// ===== 3. CUSTOM TYPE - SHOW / HIDE TEXT BOX =====
+document.getElementById('type').addEventListener('change',function(){
+  document.getElementById('customTypeWrap').classList.toggle('hidden', this.value!=='__CUSTOM__');
+});
+document.getElementById('expenseCategory').addEventListener('change',function(){
+  document.getElementById('customCatWrap').classList.toggle('hidden', this.value!=='__CUSTOM__');
+});
+
+// ===== 4. FIREBASE - SAFE START, WON'T KILL BUTTONS =====
+try{
+  if(firebaseConfig.apiKey.indexOf('YOUR_REAL')===0){
+    document.getElementById('status').textContent='⚠️ Firebase config not set - buttons for saving will not work until you paste your real config. Navigation still works.';
+    document.getElementById('list').textContent='Paste your real Firebase config to load data.';
+  } else {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    collectionsRef = db.ref('collections');
+    expensesRef = db.ref('expenses');
+    loadAll();
+  }
+}catch(e){
+  document.getElementById('status').textContent='Firebase error: '+e.message;
+}
+
+// ===== 5. SAVE =====
 document.getElementById('saveBtn').addEventListener('click',function(){
+  if(!collectionsRef){alert('Firebase not connected. Paste your real config in the code.');return;}
   const parish=document.getElementById('parish').value.trim();
   const amount=document.getElementById('amount').value;
-  const type=document.getElementById('type').value;
+  let type=document.getElementById('type').value;
+  if(type==='__CUSTOM__'){
+    type=document.getElementById('customType').value.trim();
+    if(!type){alert('Please type your Collection Type');return;}
+  }
   if(!parish||!amount){alert('Please fill Sub-parish and Amount');return;}
   collectionsRef.push({parish:parish,amount:Number(amount),type:type,date:new Date().toLocaleString(),timestamp:Date.now()}).then(function(){
-    alert('Collection Saved!');document.getElementById('parish').value='';document.getElementById('amount').value='';loadAll();
+    alert('Collection Saved!');document.getElementById('parish').value='';document.getElementById('amount').value='';document.getElementById('customType').value='';loadAll();
   }).catch(e=>alert('Error: '+e.message));
 });
 document.getElementById('saveExpenseBtn').addEventListener('click',function(){
+  if(!expensesRef){alert('Firebase not connected. Paste your real config in the code.');return;}
   const title=document.getElementById('expenseTitle').value.trim();
   const amount=document.getElementById('expenseAmount').value;
-  const category=document.getElementById('expenseCategory').value;
+  let category=document.getElementById('expenseCategory').value;
+  if(category==='__CUSTOM__'){
+    category=document.getElementById('customCategory').value.trim();
+    if(!category){alert('Please type your Category');return;}
+  }
   if(!title||!amount){alert('Please fill Expense and Amount');return;}
   expensesRef.push({title:title,amount:Number(amount),category:category,date:new Date().toLocaleString(),timestamp:Date.now()}).then(function(){
-    alert('Expense Saved!');document.getElementById('expenseTitle').value='';document.getElementById('expenseAmount').value='';loadAll();
+    alert('Expense Saved!');document.getElementById('expenseTitle').value='';document.getElementById('expenseAmount').value='';document.getElementById('customCategory').value='';loadAll();
   }).catch(e=>alert('Error: '+e.message));
 });
+
 document.getElementById('searchInput').addEventListener('input',renderList);
 document.getElementById('filterType').addEventListener('change',renderList);
 document.getElementById('clearFilterBtn').addEventListener('click',function(){
@@ -235,6 +278,7 @@ function renderList(){
   }
 }
 function loadAll(){
+  if(!collectionsRef) return;
   collectionsRef.once('value',function(snap){
     allCollections=snap.val()||{};
     expensesRef.once('value',function(snap2){allExpenses=snap2.val()||{};updateSummary();renderList();});
@@ -275,13 +319,13 @@ document.getElementById('backupBtn').addEventListener('click',function(){
   const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='parish-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();alert('Backup downloaded!');
 });
 document.getElementById('restoreBtn').addEventListener('click',function(){
+  if(!db){alert('Firebase not connected. Paste your real config.');return;}
   const file=document.getElementById('restoreFile').files[0];if(!file){alert('Please choose a backup file first');return;}
   if(!confirm('This will REPLACE all current data. Continue?'))return;
   const reader=new FileReader();
   reader.onload=function(e){try{const data=JSON.parse(e.target.result);const updates={};if(data.collections)updates['collections']=data.collections;if(data.expenses)updates['expenses']=data.expenses;db.ref().update(updates).then(function(){alert('Restore successful!');loadAll();});}catch(err){alert('Invalid backup file: '+err.message);}};
   reader.readAsText(file);
 });
-loadAll();
 </script>
 </body>
 </html>
