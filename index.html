@@ -1,155 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parish Finance Manager</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-<style>
-*{box-sizing:border-box} body{font-family:Arial,sans-serif;margin:0;padding:0;background:#f4f4f4;padding-bottom:80px}
-.header{background:#2c3e50;color:white;padding:18px 15px 14px;text-align:center;position:sticky;top:0;z-index:10}
-.header h1{margin:0;font-size:22px}
-.header p{margin:4px 0 0;font-size:16px;opacity:.9}
-.summary{display:flex;gap:8px;padding:12px}
-.summary div{flex:1;background:white;padding:12px 5px;border-radius:10px;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.08)}
-.summary small{color:#666}
-.income{color:#27ae60;font-size:17px;font-weight:bold}
-.expense{color:#e74c3c;font-size:17px;font-weight:bold}
-.balance{color:#2980b9;font-size:18px;font-weight:bold}
-.card{background:white;padding:16px;border-radius:12px;margin:0 12px 12px;box-shadow:0 2px 5px rgba(0,0,0,.08)}
-label{display:block;margin-top:10px;font-weight:bold;font-size:14px}
-input,select{width:100%;padding:12px;margin-top:5px;border:1px solid #ccc;border-radius:8px;font-size:16px}
-button{width:100%;padding:13px;margin-top:12px;background:#27ae60;color:white;border:none;border-radius:8px;font-size:16px;cursor:pointer}
-#saveExpenseBtn{background:#e67e22} #generateReportBtn{background:#2980b9!important}
-#clearFilterBtn{background:#95a5a6} #printBtn{background:#2c3e50} #csvBtn{background:#16a085} #backupBtn{background:#f39c12} #restoreBtn{background:#8e44ad}
-.hidden{display:none!important}
-.filters{display:flex;gap:8px} .filters input,.filters select{flex:1}
-.item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #eee;gap:8px}
-.delete{background:#e74c3c;width:auto;padding:6px 11px;margin:0;font-size:13px}
-.report{background:#eaf2f8;border-left:4px solid #2980b9;padding:12px;border-radius:6px;margin-top:10px}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;border-top:1px solid #ddd;padding:6px 0;z-index:20}
-.bottom-nav button{background:none;color:#777;margin:0;padding:6px 2px;font-size:11px;border-radius:0}
-.bottom-nav button.active{color:#2c3e50;font-weight:bold}
-.bottom-nav span{font-size:22px;display:block;line-height:1}
-#status{font-size:12px;text-align:center;color:#e74c3c;padding:0 12px 6px}
-@media print{body{padding-bottom:0}.no-print{display:none!important}.card{box-shadow:none;border:1px solid #ccc}}
-</style>
-</head>
+<style>*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#f4f4f4;padding-bottom:75px}.h{background:#2c3e50;color:#fff;padding:15px;text-align:center}.h h1{margin:0;font-size:21px}.h p{margin:3px 0 0}.s{display:flex;gap:8px;padding:10px}.s div{flex:1;background:#fff;padding:10px 3px;border-radius:10px;text-align:center}.c{background:#fff;padding:14px;border-radius:10px;margin:0 10px 10px}label{display:block;margin-top:9px;font-weight:bold;font-size:14px}input,select{width:100%;padding:11px;margin-top:4px;border:1px solid #ccc;border-radius:7px}button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;border:none;border-radius:7px;font-size:16px}.o{background:#e67e22}.b{background:#2980b9}.g{background:#95a5a6}.n{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}.n button{background:none;color:#777;margin:0;padding:6px 2px;font-size:11px}.n button.a{color:#2c3e50;font-weight:bold}.n span{font-size:22px;display:block}.hid{display:none!important}.it{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee}.d{background:#e74c3c;width:auto;padding:5px 10px;margin:0}</style></head>
 <body>
-
-<div class="header no-print">
-  <h1>PARISH FINANCE MANAGER</h1>
-  <p>Nsambya Parish</p>
-</div>
-
-<div class="summary">
-  <div><small>Total Income</small><div class="income" id="totalIncome">UGX 0</div></div>
-  <div><small>Total Expenses</small><div class="expense" id="totalExpense">UGX 0</div></div>
-  <div><small>Balance</small><div class="balance" id="balance">UGX 0</div></div>
-</div>
-<div id="status"></div>
-
-<div id="pageCollections">
-  <div class="card no-print">
-    <label for="parish">Sub-parish Name:</label>
-    <input type="text" id="parish" placeholder="e.g. Nsambya East">
-    <label for="amount">Amount (UGX):</label>
-    <input type="number" id="amount" placeholder="e.g. 50000">
-    <label for="type">Collection Type:</label>
-    <select id="type">
-      <option value="Sunday Collection">Sunday Collection</option>
-      <option value="Offertory">Offertory</option>
-      <option value="Tithe">Tithe</option>
-      <option value="Donation">Donation</option>
-      <option value="Other">Other</option>
-      <option value="__CUSTOM__">✏️ Type Your Own...</option>
-    </select>
-    <div id="customTypeWrap" class="hidden">
-      <label for="customType">Type Your Collection Type:</label>
-      <input type="text" id="customType" placeholder="e.g. Easter Collection, Building Fund...">
-    </div>
-    <button id="saveBtn" type="button">Save Collection</button>
-  </div>
-</div>
-
-<div id="pageExpenses" class="hidden">
-  <div class="card no-print">
-    <label for="expenseTitle">Expense For:</label>
-    <input type="text" id="expenseTitle" placeholder="e.g. Church Repairs">
-    <label for="expenseAmount">Amount (UGX):</label>
-    <input type="number" id="expenseAmount" placeholder="e.g. 100000">
-    <label for="expenseCategory">Category:</label>
-    <select id="expenseCategory">
-      <option value="Maintenance">Maintenance</option>
-      <option value="Electricity / Water">Electricity / Water</option>
-      <option value="Salaries">Salaries</option>
-      <option value="Charity">Charity</option>
-      <option value="Transport">Transport</option>
-      <option value="Other">Other</option>
-      <option value="__CUSTOM__">✏️ Type Your Own...</option>
-    </select>
-    <div id="customCatWrap" class="hidden">
-      <label for="customCategory">Type Your Category:</label>
-      <input type="text" id="customCategory" placeholder="e.g. Cleaning, Security...">
-    </div>
-    <button id="saveExpenseBtn" type="button">Save Expense</button>
-  </div>
-</div>
-
-<div id="pageReport" class="hidden">
-  <div class="card no-print">
-    <label for="reportMonth">Select Month:</label>
-    <input type="month" id="reportMonth">
-    <button id="generateReportBtn" type="button">Generate Monthly Report</button>
-    <div id="reportResult"></div>
-  </div>
-</div>
-
-<div class="card" id="listCard">
-  <h3 id="listTitle" style="margin:0 0 10px">All Collections</h3>
-  <div class="filters no-print">
-    <input type="text" id="searchInput" placeholder="Search sub-parish / expense...">
-    <select id="filterType">
-      <option value="">All Types</option>
-      <option value="Sunday Collection">Sunday Collection</option>
-      <option value="Offertory">Offertory</option>
-      <option value="Tithe">Tithe</option>
-      <option value="Donation">Donation</option>
-      <option value="Maintenance">Maintenance</option>
-      <option value="Electricity / Water">Electricity / Water</option>
-      <option value="Salaries">Salaries</option>
-      <option value="Charity">Charity</option>
-      <option value="Transport">Transport</option>
-      <option value="Other">Other</option>
-    </select>
-  </div>
-  <button id="clearFilterBtn" type="button" class="no-print">Clear Filters</button>
-  <div id="filteredTotal" style="margin-top:10px;font-weight:bold"></div>
-  <div id="list" style="margin-top:10px">Loading...</div>
-  <div id="printArea"></div>
-</div>
-
-<div id="pageExport" class="hidden">
-  <div class="card no-print">
-    <h2 style="text-align:center;margin-top:0">Export / Print / Backup</h2>
-    <button id="printBtn" type="button">🖨️ Print Report / Save as PDF</button>
-    <p style="font-size:13px;color:#666;text-align:center">In print window, choose Destination: Save as PDF.</p>
-    <button id="csvBtn" type="button">📊 Export to Excel (CSV)</button>
-    <button id="backupBtn" type="button">💾 Backup - Download All Data (JSON)</button>
-    <label for="restoreFile" style="text-align:center">Restore Backup:</label>
-    <input type="file" id="restoreFile" accept=".json">
-    <button id="restoreBtn" type="button">♻️ Restore From Backup File</button>
-  </div>
-</div>
-
-<div class="bottom-nav no-print">
-  <button id="navCollections" class="active" type="button"><span>💰</span>Collections</button>
-  <button id="navExpenses" type="button"><span>🧾</span>Expenses</button>
-  <button id="navReport" type="button"><span>📊</span>Report</button>
-  <button id="navExport" type="button"><span>📤</span>Export</button>
-</div>
-
+<div class="h"><h1>PARISH FINANCE MANAGER</h1><p>Nsambya Parish</p></div>
+<div class="s"><div><small>Income</small><div id="ti" style="color:#27ae60;font-weight:bold">UGX 0</div></div><div><small>Expenses</small><div id="te" style="color:#e74c3c;font-weight:bold">UGX 0</div></div><div><small>Balance</small><div id="ba" style="color:#2980b9;font-weight:bold">UGX 0</div></div></div>
+<div id="pC"><div class="c"><label>Sub-parish Name:</label><input id="par" placeholder="e.g. Nsambya East"><label>Amount (UGX):</label><input id="amt" type="number" placeholder="50000"><label>Collection Type:</label><select id="typ"><option>Sunday Collection</option><option>Offertory</option><option>Tithe</option><option>Donation</option><option>Other</option><option value="__C__">✏️ Type Your Own...</option></select><div id="cw" class="hid"><label>Type Your Collection Type:</label><input id="ct" placeholder="e.g. Building Fund"></div><button id="sC">Save Collection</button></div></div>
+<div id="pE" class="hid"><div class="c"><label>Expense For:</label><input id="et" placeholder="e.g. Church Repairs"><label>Amount (UGX):</label><input id="ea" type="number" placeholder="100000"><label>Category:</label><select id="ec"><option>Maintenance</option><option>Electricity / Water</option><option>Salaries</option><option>Charity</option><option>Transport</option><option>Other</option></select><button id="sE" class="o">Save Expense</button></div></div>
+<div id="pR" class="hid"><div class="c"><label>Select Month:</label><input id="rm" type="month"><button id="gR" class="b">Generate Monthly Report</button><div id="rr"></div></div></div>
+<div class="c" id="lc"><h3 id="lt" style="margin:0">All Collections</h3><input id="se" placeholder="Search..." style="margin-top:10px"><div id="ft" style="margin-top:8px;font-weight:bold"></div><div id="li" style="margin-top:8px">Loading...</div><div id="pa"></div></div>
+<div id="pX" class="hid"><div class="c"><h2 style="text-align:center">Export / Backup</h2><button id="pB" style="background:#2c3e50">🖨️ Print / Save as PDF</button><button id="cB" style="background:#16a085">📊 Export to Excel (CSV)</button><button id="bB" style="background:#f39c12">💾 Backup - Download JSON</button><label>Restore Backup:</label><input id="rf" type="file" accept=".json"><button id="rB" style="background:#8e44ad">♻️ Restore From Backup</button></div></div>
+<div class="n"><button id="nC" class="a"><span>💰</span>Collections</button><button id="nE"><span>🧾</span>Expenses</button><button id="nR"><span>📊</span>Report</button><button id="nX"><span>📤</span>Export</button></div>
 <script>
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
@@ -163,169 +25,19 @@ const firebaseConfig = {
   appId: "1:375294550637:web:d6f4eebef3c72b1e12d564",
   measurementId: "G-GLQJKG6QET"
 };
-// ===== 2. NAVIGATION - WORKS EVEN IF FIREBASE FAILS =====
-let currentView = 'collections';
-let allCollections = {};
-let allExpenses = {};
-let db = null, collectionsRef = null, expensesRef = null;
-
-function showPage(view){
-  currentView = view;
-  document.getElementById('pageCollections').classList.toggle('hidden', view!=='collections');
-  document.getElementById('pageExpenses').classList.toggle('hidden', view!=='expenses');
-  document.getElementById('pageReport').classList.toggle('hidden', view!=='report');
-  document.getElementById('pageExport').classList.toggle('hidden', view!=='export');
-  document.getElementById('listCard').classList.toggle('hidden', view==='report' || view==='export');
-  document.getElementById('navCollections').classList.toggle('active', view==='collections');
-  document.getElementById('navExpenses').classList.toggle('active', view==='expenses');
-  document.getElementById('navReport').classList.toggle('active', view==='report');
-  document.getElementById('navExport').classList.toggle('active', view==='export');
-  if(view==='collections') document.getElementById('listTitle').textContent='All Collections';
-  if(view==='expenses') document.getElementById('listTitle').textContent='All Expenses';
-  renderList();
-}
-document.getElementById('navCollections').addEventListener('click',()=>showPage('collections'));
-document.getElementById('navExpenses').addEventListener('click',()=>showPage('expenses'));
-document.getElementById('navReport').addEventListener('click',()=>showPage('report'));
-document.getElementById('navExport').addEventListener('click',()=>showPage('export'));
-
-// ===== 3. CUSTOM TYPE - SHOW / HIDE TEXT BOX =====
-document.getElementById('type').addEventListener('change',function(){
-  document.getElementById('customTypeWrap').classList.toggle('hidden', this.value!=='__CUSTOM__');
-});
-document.getElementById('expenseCategory').addEventListener('change',function(){
-  document.getElementById('customCatWrap').classList.toggle('hidden', this.value!=='__CUSTOM__');
-});
-
-// ===== 4. FIREBASE - SAFE START, WON'T KILL BUTTONS =====
-try{
-  if(firebaseConfig.apiKey.indexOf('YOUR_REAL')===0){
-    document.getElementById('status').textContent='⚠️ Firebase config not set - buttons for saving will not work until you paste your real config. Navigation still works.';
-    document.getElementById('list').textContent='Paste your real Firebase config to load data.';
-  } else {
-    firebase.initializeApp(firebaseConfig);
-    db = firebase.database();
-    collectionsRef = db.ref('collections');
-    expensesRef = db.ref('expenses');
-    loadAll();
-  }
-}catch(e){
-  document.getElementById('status').textContent='Firebase error: '+e.message;
-}
-
-// ===== 5. SAVE =====
-document.getElementById('saveBtn').addEventListener('click',function(){
-  if(!collectionsRef){alert('Firebase not connected. Paste your real config in the code.');return;}
-  const parish=document.getElementById('parish').value.trim();
-  const amount=document.getElementById('amount').value;
-  let type=document.getElementById('type').value;
-  if(type==='__CUSTOM__'){
-    type=document.getElementById('customType').value.trim();
-    if(!type){alert('Please type your Collection Type');return;}
-  }
-  if(!parish||!amount){alert('Please fill Sub-parish and Amount');return;}
-  collectionsRef.push({parish:parish,amount:Number(amount),type:type,date:new Date().toLocaleString(),timestamp:Date.now()}).then(function(){
-    alert('Collection Saved!');document.getElementById('parish').value='';document.getElementById('amount').value='';document.getElementById('customType').value='';loadAll();
-  }).catch(e=>alert('Error: '+e.message));
-});
-document.getElementById('saveExpenseBtn').addEventListener('click',function(){
-  if(!expensesRef){alert('Firebase not connected. Paste your real config in the code.');return;}
-  const title=document.getElementById('expenseTitle').value.trim();
-  const amount=document.getElementById('expenseAmount').value;
-  let category=document.getElementById('expenseCategory').value;
-  if(category==='__CUSTOM__'){
-    category=document.getElementById('customCategory').value.trim();
-    if(!category){alert('Please type your Category');return;}
-  }
-  if(!title||!amount){alert('Please fill Expense and Amount');return;}
-  expensesRef.push({title:title,amount:Number(amount),category:category,date:new Date().toLocaleString(),timestamp:Date.now()}).then(function(){
-    alert('Expense Saved!');document.getElementById('expenseTitle').value='';document.getElementById('expenseAmount').value='';document.getElementById('customCategory').value='';loadAll();
-  }).catch(e=>alert('Error: '+e.message));
-});
-
-document.getElementById('searchInput').addEventListener('input',renderList);
-document.getElementById('filterType').addEventListener('change',renderList);
-document.getElementById('clearFilterBtn').addEventListener('click',function(){
-  document.getElementById('searchInput').value='';document.getElementById('filterType').value='';renderList();
-});
-function renderList(){
-  const search=document.getElementById('searchInput').value.toLowerCase();
-  const filter=document.getElementById('filterType').value;
-  const listDiv=document.getElementById('list');listDiv.innerHTML='';
-  let total=0,count=0;
-  if(currentView==='collections'){
-    for(let key in allCollections){
-      const c=allCollections[key];const name=(c.parish||'').toLowerCase();const typeVal=c.type||'Sunday Collection';
-      if(search&&!name.includes(search))continue;if(filter&&typeVal!==filter)continue;
-      total+=Number(c.amount||0);count++;
-      const div=document.createElement('div');div.className='item';
-      div.innerHTML='<span><b>'+(c.parish||'Unknown')+'</b> - '+typeVal+'<br><small>'+(c.date||'')+'</small></span><span>UGX '+Number(c.amount||0).toLocaleString()+' <button class="delete no-print" onclick="deleteCollection(\''+key+'\')">X</button></span>';
-      listDiv.appendChild(div);
-    }
-    document.getElementById('filteredTotal').textContent='Showing '+count+' items - Filtered Total: UGX '+total.toLocaleString();
-    if(count===0)listDiv.innerHTML='No collections found.';
-  } else if(currentView==='expenses'){
-    for(let key in allExpenses){
-      const e=allExpenses[key];const name=(e.title||'').toLowerCase();const cat=e.category||'Other';
-      if(search&&!name.includes(search))continue;if(filter&&cat!==filter)continue;
-      total+=Number(e.amount||0);count++;
-      const div=document.createElement('div');div.className='item';
-      div.innerHTML='<span><b>'+(e.title||'Expense')+'</b> - '+cat+'<br><small>'+(e.date||'')+'</small></span><span>UGX '+Number(e.amount||0).toLocaleString()+' <button class="delete no-print" onclick="deleteExpense(\''+key+'\')">X</button></span>';
-      listDiv.appendChild(div);
-    }
-    document.getElementById('filteredTotal').textContent='Showing '+count+' items - Filtered Total: UGX '+total.toLocaleString();
-    if(count===0)listDiv.innerHTML='No expenses found.';
-  }
-}
-function loadAll(){
-  if(!collectionsRef) return;
-  collectionsRef.once('value',function(snap){
-    allCollections=snap.val()||{};
-    expensesRef.once('value',function(snap2){allExpenses=snap2.val()||{};updateSummary();renderList();});
-  });
-}
-function updateSummary(){
-  let income=0;for(let k in allCollections)income+=Number(allCollections[k].amount||0);
-  let expense=0;for(let k in allExpenses)expense+=Number(allExpenses[k].amount||0);
-  document.getElementById('totalIncome').textContent='UGX '+income.toLocaleString();
-  document.getElementById('totalExpense').textContent='UGX '+expense.toLocaleString();
-  document.getElementById('balance').textContent='UGX '+(income-expense).toLocaleString();
-}
-function deleteCollection(key){if(!confirm('Delete this collection?'))return;collectionsRef.child(key).remove().then(loadAll);}
-function deleteExpense(key){if(!confirm('Delete this expense?'))return;expensesRef.child(key).remove().then(loadAll);}
-document.getElementById('generateReportBtn').addEventListener('click',function(){
-  const monthVal=document.getElementById('reportMonth').value;if(!monthVal){alert('Please select a month');return;}
-  const year=parseInt(monthVal.split('-')[0]);const month=parseInt(monthVal.split('-')[1])-1;
-  let income=0,expense=0,incCount=0,expCount=0;let breakdown={};
-  for(let k in allCollections){const c=allCollections[k];const d=c.timestamp?new Date(c.timestamp):new Date(c.date);if(d.getFullYear()===year&&d.getMonth()===month){income+=Number(c.amount||0);incCount++;const t=c.type||'Sunday Collection';breakdown[t]=(breakdown[t]||0)+Number(c.amount||0);}}
-  for(let k in allExpenses){const e=allExpenses[k];const d=e.timestamp?new Date(e.timestamp):new Date(e.date);if(d.getFullYear()===year&&d.getMonth()===month){expense+=Number(e.amount||0);expCount++;}}
-  let html='<div class="report"><b>Report for '+monthVal+'</b><br><br>Collections: '+incCount+' items - UGX '+income.toLocaleString()+'<br>Expenses: '+expCount+' items - UGX '+expense.toLocaleString()+'<br><b>Balance: UGX '+(income-expense).toLocaleString()+'</b><br><br><b>Breakdown by Type:</b><br>';
-  for(let t in breakdown)html+=t+': UGX '+breakdown[t].toLocaleString()+'<br>';
-  html+='</div>';document.getElementById('reportResult').innerHTML=html;
-});
-document.getElementById('printBtn').addEventListener('click',function(){
-  const income=document.getElementById('totalIncome').textContent;const expense=document.getElementById('totalExpense').textContent;const balance=document.getElementById('balance').textContent;
-  document.getElementById('printArea').innerHTML='<div style="border-top:2px solid #333;margin-top:15px;padding-top:10px"><h2>Parish Finance Report - '+new Date().toLocaleDateString()+'</h2><p>Total Income: '+income+' | Total Expenses: '+expense+' | Balance: '+balance+'</p></div>';
-  window.print();
-});
-document.getElementById('csvBtn').addEventListener('click',function(){
-  let csv='Type,Name,Category/Type,Amount,Date\n';
-  for(let k in allCollections){const c=allCollections[k];csv+='Collection,"'+(c.parish||'')+'","'+(c.type||'')+'",'+(c.amount||0)+',"'+(c.date||'')+'"\n';}
-  for(let k in allExpenses){const e=allExpenses[k];csv+='Expense,"'+(e.title||'')+'","'+(e.category||'')+'",'+(e.amount||0)+',"'+(e.date||'')+'"\n';}
-  const blob=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='parish-finance-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
-});
-document.getElementById('backupBtn').addEventListener('click',function(){
-  const backup={collections:allCollections,expenses:allExpenses,backupDate:new Date().toISOString()};
-  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='parish-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();alert('Backup downloaded!');
-});
-document.getElementById('restoreBtn').addEventListener('click',function(){
-  if(!db){alert('Firebase not connected. Paste your real config.');return;}
-  const file=document.getElementById('restoreFile').files[0];if(!file){alert('Please choose a backup file first');return;}
-  if(!confirm('This will REPLACE all current data. Continue?'))return;
-  const reader=new FileReader();
-  reader.onload=function(e){try{const data=JSON.parse(e.target.result);const updates={};if(data.collections)updates['collections']=data.collections;if(data.expenses)updates['expenses']=data.expenses;db.ref().update(updates).then(function(){alert('Restore successful!');loadAll();});}catch(err){alert('Invalid backup file: '+err.message);}};
-  reader.readAsText(file);
-});
-</script>
-</body>
-</html>
+function show(x){v=x;['pC','pE','pR','pX'].forEach((id,i)=>document.getElementById(id).classList.toggle('hid',id!=='p'+x.toUpperCase()));document.getElementById('lc').classList.toggle('hid',x==='R'||x==='X');['nC','nE','nR','nX'].forEach(id=>document.getElementById(id).classList.remove('a'));document.getElementById('n'+x.toUpperCase()).classList.add('a');if(x==='C')document.getElementById('lt').textContent='All Collections';if(x==='E')document.getElementById('lt').textContent='All Expenses';render();}
+nC.onclick=()=>show('C');nE.onclick=()=>show('E');nR.onclick=()=>show('R');nX.onclick=()=>show('X');
+typ.onchange=()=>cw.classList.toggle('hid',typ.value!=='__C__');
+try{if(firebaseConfig.apiKey.indexOf('YOUR_REAL')===0){li.textContent='Paste your real Firebase config to load data.'}else{firebase.initializeApp(firebaseConfig);db=firebase.database();CR=db.ref('collections');ER=db.ref('expenses');load();}}catch(e){li.textContent='Firebase error: '+e.message}
+sC.onclick=()=>{if(!CR)return alert('Firebase not connected');let t=typ.value;if(t==='__C__'){t=ct.value.trim();if(!t)return alert('Type your Collection Type')}if(!par.value.trim()||!amt.value)return alert('Fill Sub-parish and Amount');CR.push({parish:par.value.trim(),amount:Number(amt.value),type:t,date:new Date().toLocaleString(),timestamp:Date.now()}).then(()=>{alert('Collection Saved!');par.value='';amt.value='';ct.value='';load()})};
+sE.onclick=()=>{if(!ER)return alert('Firebase not connected');if(!et.value.trim()||!ea.value)return alert('Fill Expense and Amount');ER.push({title:et.value.trim(),amount:Number(ea.value),category:ec.value,date:new Date().toLocaleString(),timestamp:Date.now()}).then(()=>{alert('Expense Saved!');et.value='';ea.value='';load()})};
+se.oninput=render;
+function render(){let s=se.value.toLowerCase(),tot=0,cnt=0;li.innerHTML='';if(v==='C'){for(let k in AC){let o=AC[k];if(s&&!(o.parish||'').toLowerCase().includes(s))continue;tot+=Number(o.amount||0);cnt++;let d=document.createElement('div');d.className='it';d.innerHTML='<span><b>'+o.parish+'</b> - '+o.type+'<br><small>'+o.date+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delC(\''+k+'\')">X</button></span>';li.appendChild(d)}ft.textContent='Showing '+cnt+' - Total: UGX '+tot.toLocaleString();if(!cnt)li.textContent='No collections'}if(v==='E'){for(let k in AE){let o=AE[k];if(s&&!(o.title||'').toLowerCase().includes(s))continue;tot+=Number(o.amount||0);cnt++;let d=document.createElement('div');d.className='it';d.innerHTML='<span><b>'+o.title+'</b> - '+o.category+'<br><small>'+o.date+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delE(\''+k+'\')">X</button></span>';li.appendChild(d)}ft.textContent='Showing '+cnt+' - Total: UGX '+tot.toLocaleString();if(!cnt)li.textContent='No expenses'}}
+function load(){CR.once('value',s=>{AC=s.val()||{};ER.once('value',s2=>{AE=s2.val()||{};let i=0,e=0;for(let k in AC)i+=Number(AC[k].amount||0);for(let k in AE)e+=Number(AE[k].amount||0);ti.textContent='UGX '+i.toLocaleString();te.textContent='UGX '+e.toLocaleString();ba.textContent='UGX '+(i-e).toLocaleString();render()})})}
+function delC(k){if(confirm('Delete?'))CR.child(k).remove().then(load)}function delE(k){if(confirm('Delete?'))ER.child(k).remove().then(load)}
+gR.onclick=()=>{if(!rm.value)return alert('Select a month');let y=+rm.value.split('-')[0],m=+rm.value.split('-')[1]-1,i=0,e=0,ic=0,ec=0,br={};for(let k in AC){let o=AC[k],d=new Date(o.timestamp||o.date);if(d.getFullYear()===y&&d.getMonth()===m){i+=Number(o.amount);ic++;br[o.type]=(br[o.type]||0)+Number(o.amount)}}for(let k in AE){let o=AE[k],d=new Date(o.timestamp||o.date);if(d.getFullYear()===y&&d.getMonth()===m){e+=Number(o.amount);ec++}}let h='<div style="background:#eaf2f8;padding:10px;border-radius:6px;margin-top:10px"><b>Report '+rm.value+'</b><br>Collections: '+ic+' - UGX '+i.toLocaleString()+'<br>Expenses: '+ec+' - UGX '+e.toLocaleString()+'<br><b>Balance: UGX '+(i-e).toLocaleString()+'</b><br>';for(let t in br)h+=t+': UGX '+br[t].toLocaleString()+'<br>';rr.innerHTML=h+'</div>'};
+pB.onclick=()=>{pa.innerHTML='<div style="border-top:2px solid #333;margin-top:10px"><h2>Report '+new Date().toLocaleDateString()+'</h2><p>Income: '+ti.textContent+' | Expenses: '+te.textContent+' | Balance: '+ba.textContent+'</p></div>';window.print()};
+cB.onclick=()=>{let c='Type,Name,Category,Amount,Date\n';for(let k in AC){let o=AC[k];c+='Collection,"'+o.parish+'","'+o.type+'",'+o.amount+',"'+o.date+'"\n'}for(let k in AE){let o=AE[k];c+='Expense,"'+o.title+'","'+o.category+'",'+o.amount+',"'+o.date+'"\n'}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='parish-finance.csv';a.click()};
+bB.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({collections:AC,expenses:AE})],{type:'application/json'}));a.download='parish-backup.json';a.click();alert('Backup downloaded!')};
+rB.onclick=()=>{if(!db)return alert('Firebase not connected');let f=rf.files[0];if(!f)return alert('Choose backup file');if(!confirm('Replace all data?'))return;let r=new FileReader();r.onload=e=>{try{let d=JSON.parse(e.target.result);db.ref().update({collections:d.collections||{},expenses:d.expenses||{}}).then(()=>{alert('Restored!');load()})}catch(err){alert('Invalid file')}};r.readAsText(f)};
+</script></body></html>
