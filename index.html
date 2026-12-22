@@ -7,103 +7,68 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 680px; margin: 20px auto; padding: 15px; background: #f4f4f4; }
-        h1 { text-align: center; color: #2c3e50; }
-        .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f4f4f4; }
+        .header { background: #2c3e50; color: white; padding: 15px; text-align: center; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .header h2 { margin: 0; font-size: 18px; font-weight: normal; }
+        .tabs { display: flex; justify-content: space-around; background: white; padding: 10px; border-bottom: 1px solid #ccc; }
+        .tab { text-align: center; flex: 1; padding: 10px; cursor: pointer; }
+        .tab.active { border-bottom: 2px solid #2c3e50; }
+        .tab i { font-size: 24px; }
+        .content { padding: 20px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; }
         label { display: block; margin-top: 10px; font-weight: bold; }
         input, select { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
         button { width: 100%; padding: 12px; margin-top: 12px; background: #27ae60; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
         button:hover { opacity: 0.9; }
-        #saveExpenseBtn { background: #e67e22; }
-        #clearFilterBtn { background: #95a5a6; }
-        #printBtn { background: #2c3e50; }
-        #csvBtn { background: #16a085; }
-        #backupBtn { background: #f39c12; }
-        #restoreBtn { background: #8e44ad; }
-        .summary { display: flex; gap: 10px; text-align: center; }
-        .summary div { flex: 1; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .income { color: #27ae60; font-size: 19px; font-weight: bold; }
-        .expense { color: #e74c3c; font-size: 19px; font-weight: bold; }
-        .balance { color: #2980b9; font-size: 21px; font-weight: bold; }
-        .tabs { display: flex; gap: 10px; margin-bottom: 10px; }
-        .tabs button { background: #bdc3c7; color: #333; }
-        .tabs button.active { background: #2c3e50; color: white; }
-        .filters { display: flex; gap: 10px; }
-        .filters input, .filters select { flex: 1; }
-        .item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
-        .delete { background: #e74c3c; width: auto; padding: 5px 10px; margin: 0; font-size: 13px; }
-        .hidden { display: none; }
-        .report { background: #eaf2f8; border-left: 4px solid #2980b9; padding: 12px; border-radius: 5px; margin-top: 10px; font-size: 15px; }
-        .bottom-section { border-top: 3px solid #2c3e50; margin-top: 25px; }
-        .bottom-section h2 { text-align: center; color: #2c3e50; }
-        @media print { body { background: white; } .no-print { display: none !important; } .card { box-shadow: none; border: 1px solid #ccc; } }
     </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/all.min.css">
 </head>
 <body>
-    <h1>Parish Finance Manager</h1>
-
-    <div class="summary">
-        <div><small>Total Income</small><div class="income" id="totalIncome">UGX 0</div></div>
-        <div><small>Total Expenses</small><div class="expense" id="totalExpense">UGX 0</div></div>
-        <div><small>Balance</small><div class="balance" id="balance">UGX 0</div></div>
+    <div class="header">
+        <h1>Parish Finance Manager</h1>
+        <h2 id="parish-name-display">Nsambya Parish</h2>
     </div>
-
-    <div class="tabs no-print">
-        <button id="tabCollection" class="active" type="button">Collections</button>
-        <button id="tabExpense" type="button">Expenses</button>
-        <button id="tabReport" type="button">Monthly Report</button>
+    <div class="tabs">
+        <div class="tab active" id="tab-collection">
+            <i class="fa-solid fa-hand-holding-dollar"></i>
+            <div>Collections</div>
+        </div>
+        <div class="tab" id="tab-expense">
+            <i class="fa-solid fa-money-bill-transfer"></i>
+            <div>Expenses</div>
+        </div>
+        <div class="tab" id="tab-report">
+            <i class="fa-solid fa-chart-line"></i>
+            <div>Report</div>
+        </div>
     </div>
-
-    <div class="card no-print" id="collectionCard">
-        <label for="parish">Parish Name:</label>
-        <input type="text" id="parish" placeholder="e.g. Nsambya Parish">
-        <label for="amount">Amount (UGX):</label>
-        <input type="number" id="amount" placeholder="e.g. 50000">
-        <label for="type">Collection Type:</label>
-        <select id="type">
-            <option value="Sunday Collection">Sunday Collection</option>
-            <option value="Offertory">Offertory</option>
-            <option value="Tithe">Tithe</option>
-            <option value="Donation">Donation</option>
-            <option value="Other">Other</option>
-        </select>
-        <button id="saveBtn" type="button">Save Collection</button>
-    </div>
-
-    <div class="card hidden no-print" id="expenseCard">
-        <label for="expenseTitle">Expense For:</label>
-        <input type="text" id="expenseTitle" placeholder="e.g. Church Repairs">
-        <label for="expenseAmount">Amount (UGX):</label>
-        <input type="number" id="expenseAmount" placeholder="e.g. 100000">
-        <label for="expenseCategory">Category:</label>
-        <select id="expenseCategory">
-            <option value="Maintenance">Maintenance</option>
-            <option value="Electricity / Water">Electricity / Water</option>
-            <option value="Salaries">Salaries</option>
-            <option value="Charity">Charity</option>
-            <option value="Transport">Transport</option>
-            <option value="Other">Other</option>
-        </select>
-        <button id="saveExpenseBtn" type="button">Save Expense</button>
-    </div>
-
-    <div class="card hidden no-print" id="reportCard">
-        <label for="reportMonth">Select Month:</label>
-        <input type="month" id="reportMonth">
-        <button id="generateReportBtn" type="button" style="background:#2980b9;">Generate Monthly Report</button>
-        <div id="reportResult"></div>
-    </div>
-
-    <div class="card" id="listCard">
-        <h3 id="listTitle">All Collections</h3>
-        <div class="filters no-print">
-            <input type="text" id="searchInput" placeholder="Search parish / expense...">
-            <select id="filterType">
-                <option value="">All Types</option>
+    <div class="content">
+        <!-- Collection Form -->
+        <div id="collection-form" class="card">
+            <label for="sub-parish">Sub-parish Name:</label>
+            <input type="text" id="sub-parish" placeholder="e.g. Nsambya East">
+            <label for="amount">Amount (UGX):</label>
+            <input type="number" id="amount" placeholder="e.g. 50000">
+            <label for="type">Collection Type:</label>
+            <select id="type">
                 <option value="Sunday Collection">Sunday Collection</option>
                 <option value="Offertory">Offertory</option>
                 <option value="Tithe">Tithe</option>
                 <option value="Donation">Donation</option>
+                <option value="Other">Other</option>
+            </select>
+            <button id="save-collection-btn">Save Collection</button>
+        </div>
+
+        <!-- Expense Form -->
+        <div id="expense-form" class="card" style="display: none;">
+            <label for="expense-title">Expense For:</label>
+            <input type="text" id="expense-title" placeholder="e.g. Church Repairs">
+            <label for="expense-amount">Amount (UGX):</label>
+            <input type="number" id="expense-amount" placeholder="e.g. 100000">
+            <label for="expense-category">Category:</label>
+            <select id="expense-category">
                 <option value="Maintenance">Maintenance</option>
                 <option value="Electricity / Water">Electricity / Water</option>
                 <option value="Salaries">Salaries</option>
@@ -111,38 +76,43 @@
                 <option value="Transport">Transport</option>
                 <option value="Other">Other</option>
             </select>
+            <button id="save-expense-btn">Save Expense</button>
         </div>
-        <button id="clearFilterBtn" type="button" class="no-print">Clear Filters</button>
-        <div id="filteredTotal" style="margin-top:10px; font-weight:bold;"></div>
-        <div id="list" style="margin-top:10px;">Loading...</div>
-        <div id="printArea"></div>
-    </div>
 
-    <div class="card bottom-section no-print" id="exportCard">
-        <h2>Export / Print / Backup</h2>
-        <p style="text-align:center; color:#666;">All export and backup tools are here at the bottom</p>
-        <button id="printBtn" type="button">🖨️ Print Report / Save as PDF</button>
-        <p style="font-size:13px; color:#666; text-align:center;">Prints the list + totals. In the print window, choose Destination: Save as PDF.</p>
-        <button id="csvBtn" type="button">📊 Export to Excel (CSV)</button>
-        <p style="font-size:13px; color:#666; text-align:center;">Downloads a file you can open in Excel / Google Sheets.</p>
-        <button id="backupBtn" type="button">💾 Backup - Download All Data (JSON)</button>
-        <p style="font-size:13px; color:#666; text-align:center;">Save a copy of all collections + expenses to your phone / computer.</p>
-        <label for="restoreFile" style="text-align:center;">Restore Backup:</label>
-        <input type="file" id="restoreFile" accept=".json">
-        <button id="restoreBtn" type="button">♻️ Restore From Backup File</button>
-        <p style="font-size:13px; color:#666; text-align:center;">Choose a backup JSON file above, then click Restore.</p>
+        <!-- Report Form -->
+        <div id="report-form" class="card" style="display: none;">
+            <label for="report-month">Select Month:</label>
+            <input type="month" id="report-month">
+            <button id="generate-report-btn">Generate Report</button>
+            <div id="report-result"></div>
+        </div>
+
+        <!-- Summary -->
+        <div class="card">
+            <h2>Summary</h2>
+            <p>Total Income: <span id="total-income">UGX 0</span></p>
+            <p>Total Expenses: <span id="total-expenses">UGX 0</span></p>
+            <p>Balance: <span id="balance">UGX 0</span></p>
+        </div>
+
+        <!-- List -->
+        <div class="card">
+            <h2 id="list-title">Collections</h2>
+            <div id="list"></div>
+        </div>
     </div>
 
     <script>
-        // PASTE YOUR REAL FIREBASE CONFIG HERE
+        // Your Firebase config
         const firebaseConfig = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_AUTH_DOMAIN",
-            databaseURL: "YOUR_DATABASE_URL",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_STORAGE_BUCKET",
-            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-            appId: "YOUR_APP_ID"
+            apiKey: "AIzaSyAmQqz6BqXgZC1EQbrXzFfr1wM37RK3qpg",
+            authDomain: "parish-finance-manager-2026.firebaseapp.com",
+            databaseURL: "https://parish-finance-manager-2026-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "parish-finance-manager-2026",
+            storageBucket: "parish-finance-manager-2026.firebasestorage.app",
+            messagingSenderId: "375294550637",
+            appId: "1:375294550637:web:d6f4eebef3c72b1e12d564",
+            measurementId: "G-GLQJKG6QET"
         };
 
         firebase.initializeApp(firebaseConfig);
@@ -150,216 +120,40 @@
         const collectionsRef = db.ref('collections');
         const expensesRef = db.ref('expenses');
 
-        let currentView = 'collections';
-        let allCollections = {};
-        let allExpenses = {};
+        // Set parish name
+        document.getElementById('parish-name-display').textContent = 'Nsambya Parish';
 
-        function showTab(view) {
-            currentView = view;
-            document.getElementById('collectionCard').classList.toggle('hidden', view !== 'collections');
-            document.getElementById('expenseCard').classList.toggle('hidden', view !== 'expenses');
-            document.getElementById('reportCard').classList.toggle('hidden', view !== 'report');
-            document.getElementById('listCard').classList.toggle('hidden', view === 'report');
-            document.getElementById('tabCollection').classList.toggle('active', view === 'collections');
-            document.getElementById('tabExpense').classList.toggle('active', view === 'expenses');
-            document.getElementById('tabReport').classList.toggle('active', view === 'report');
-            if (view === 'collections') { document.getElementById('listTitle').textContent = 'All Collections'; renderList(); }
-            if (view === 'expenses') { document.getElementById('listTitle').textContent = 'All Expenses'; renderList(); }
-        }
-        document.getElementById('tabCollection').addEventListener('click', () => showTab('collections'));
-        document.getElementById('tabExpense').addEventListener('click', () => showTab('expenses'));
-        document.getElementById('tabReport').addEventListener('click', () => showTab('report'));
-
-        document.getElementById('saveBtn').addEventListener('click', function() {
-            const parish = document.getElementById('parish').value.trim();
-            const amount = document.getElementById('amount').value;
-            const type = document.getElementById('type').value;
-            if (!parish || !amount) { alert('Please fill Parish and Amount'); return; }
-            collectionsRef.push({ parish: parish, amount: Number(amount), type: type, date: new Date().toLocaleString(), timestamp: Date.now() }).then(function() {
-                alert('Collection Saved!');
-                document.getElementById('parish').value = '';
-                document.getElementById('amount').value = '';
-                loadAll();
-            }).catch(e => alert('Error: ' + e.message));
+        // Tab switching
+        document.getElementById('tab-collection').addEventListener('click', () => {
+            document.getElementById('collection-form').style.display = 'block';
+            document.getElementById('expense-form').style.display = 'none';
+            document.getElementById('report-form').style.display = 'none';
+            document.getElementById('tab-collection').classList.add('active');
+            document.getElementById('tab-expense').classList.remove('active');
+            document.getElementById('tab-report').classList.remove('active');
+            document.getElementById('list-title').textContent = 'Collections';
+            loadCollections();
         });
 
-        document.getElementById('saveExpenseBtn').addEventListener('click', function() {
-            const title = document.getElementById('expenseTitle').value.trim();
-            const amount = document.getElementById('expenseAmount').value;
-            const category = document.getElementById('expenseCategory').value;
-            if (!title || !amount) { alert('Please fill Expense and Amount'); return; }
-            expensesRef.push({ title: title, amount: Number(amount), category: category, date: new Date().toLocaleString(), timestamp: Date.now() }).then(function() {
-                alert('Expense Saved!');
-                document.getElementById('expenseTitle').value = '';
-                document.getElementById('expenseAmount').value = '';
-                loadAll();
-            }).catch(e => alert('Error: ' + e.message));
+        document.getElementById('tab-expense').addEventListener('click', () => {
+            document.getElementById('collection-form').style.display = 'none';
+            document.getElementById('expense-form').style.display = 'block';
+            document.getElementById('report-form').style.display = 'none';
+            document.getElementById('tab-collection').classList.remove('active');
+            document.getElementById('tab-expense').classList.add('active');
+            document.getElementById('tab-report').classList.remove('active');
+            document.getElementById('list-title').textContent = 'Expenses';
+            loadExpenses();
         });
 
-        document.getElementById('searchInput').addEventListener('input', renderList);
-        document.getElementById('filterType').addEventListener('change', renderList);
-        document.getElementById('clearFilterBtn').addEventListener('click', function() {
-            document.getElementById('searchInput').value = '';
-            document.getElementById('filterType').value = '';
-            renderList();
+        document.getElementById('tab-report').addEventListener('click', () => {
+            document.getElementById('collection-form').style.display = 'none';
+            document.getElementById('expense-form').style.display = 'none';
+            document.getElementById('report-form').style.display = 'block';
+            document.getElementById('tab-collection').classList.remove('active');
+            document.getElementById('tab-expense').classList.remove('active');
+            document.getElementById('tab-report').classList.add('active');
         });
 
-        function renderList() {
-            const search = document.getElementById('searchInput').value.toLowerCase();
-            const filter = document.getElementById('filterType').value;
-            const listDiv = document.getElementById('list');
-            listDiv.innerHTML = '';
-            let total = 0; let count = 0;
-            if (currentView === 'collections') {
-                for (let key in allCollections) {
-                    const c = allCollections[key];
-                    const name = (c.parish || '').toLowerCase();
-                    const typeVal = c.type || 'Sunday Collection';
-                    if (search && !name.includes(search)) continue;
-                    if (filter && typeVal !== filter) continue;
-                    total += Number(c.amount || 0); count++;
-                    const div = document.createElement('div');
-                    div.className = 'item';
-                    div.innerHTML = '<span><b>' + (c.parish || 'Unknown') + '</b> - ' + typeVal + '<br><small>' + (c.date || '') + '</small></span><span>UGX ' + Number(c.amount || 0).toLocaleString() + ' <button class="delete no-print" onclick="deleteCollection(\'' + key + '\')">X</button></span>';
-                    listDiv.appendChild(div);
-                }
-                document.getElementById('filteredTotal').textContent = 'Showing ' + count + ' items - Filtered Total: UGX ' + total.toLocaleString();
-                if (count === 0) listDiv.innerHTML = 'No collections found.';
-            } else {
-                for (let key in allExpenses) {
-                    const e = allExpenses[key];
-                    const name = (e.title || '').toLowerCase();
-                    const cat = e.category || 'Other';
-                    if (search && !name.includes(search)) continue;
-                    if (filter && cat !== filter) continue;
-                    total += Number(e.amount || 0); count++;
-                    const div = document.createElement('div');
-                    div.className = 'item';
-                    div.innerHTML = '<span><b>' + (e.title || 'Expense') + '</b> - ' + cat + '<br><small>' + (e.date || '') + '</small></span><span>UGX ' + Number(e.amount || 0).toLocaleString() + ' <button class="delete no-print" onclick="deleteExpense(\'' + key + '\')">X</button></span>';
-                    listDiv.appendChild(div);
-                }
-                document.getElementById('filteredTotal').textContent = 'Showing ' + count + ' items - Filtered Total: UGX ' + total.toLocaleString();
-                if (count === 0) listDiv.innerHTML = 'No expenses found.';
-            }
-        }
-
-        function loadAll() {
-            collectionsRef.once('value', function(snap) {
-                allCollections = snap.val() || {};
-                expensesRef.once('value', function(snap2) {
-                    allExpenses = snap2.val() || {};
-                    updateSummary(); renderList();
-                });
-            });
-        }
-
-        function updateSummary() {
-            let income = 0; for (let k in allCollections) income += Number(allCollections[k].amount || 0);
-            let expense = 0; for (let k in allExpenses) expense += Number(allExpenses[k].amount || 0);
-            document.getElementById('totalIncome').textContent = 'UGX ' + income.toLocaleString();
-            document.getElementById('totalExpense').textContent = 'UGX ' + expense.toLocaleString();
-            document.getElementById('balance').textContent = 'UGX ' + (income - expense).toLocaleString();
-        }
-
-        function deleteCollection(key) {
-            if (!confirm('Delete this collection?')) return;
-            collectionsRef.child(key).remove().then(loadAll);
-        }
-        function deleteExpense(key) {
-            if (!confirm('Delete this expense?')) return;
-            expensesRef.child(key).remove().then(loadAll);
-        }
-
-        document.getElementById('generateReportBtn').addEventListener('click', function() {
-            const monthVal = document.getElementById('reportMonth').value;
-            if (!monthVal) { alert('Please select a month'); return; }
-            const year = parseInt(monthVal.split('-')[0]);
-            const month = parseInt(monthVal.split('-')[1]) - 1;
-            let income = 0, expense = 0, incCount = 0, expCount = 0;
-            let breakdown = {};
-            for (let k in allCollections) {
-                const c = allCollections[k];
-                const d = c.timestamp ? new Date(c.timestamp) : new Date(c.date);
-                if (d.getFullYear() === year && d.getMonth() === month) {
-                    income += Number(c.amount || 0); incCount++;
-                    const t = c.type || 'Sunday Collection';
-                    breakdown[t] = (breakdown[t] || 0) + Number(c.amount || 0);
-                }
-            }
-            for (let k in allExpenses) {
-                const e = allExpenses[k];
-                const d = e.timestamp ? new Date(e.timestamp) : new Date(e.date);
-                if (d.getFullYear() === year && d.getMonth() === month) {
-                    expense += Number(e.amount || 0); expCount++;
-                }
-            }
-            let html = '<div class="report"><b>Report for ' + monthVal + '</b><br><br>';
-            html += 'Collections: ' + incCount + ' items - UGX ' + income.toLocaleString() + '<br>';
-            html += 'Expenses: ' + expCount + ' items - UGX ' + expense.toLocaleString() + '<br>';
-            html += '<b>Balance: UGX ' + (income - expense).toLocaleString() + '</b><br><br>';
-            html += '<b>Breakdown by Type:</b><br>';
-            for (let t in breakdown) html += t + ': UGX ' + breakdown[t].toLocaleString() + '<br>';
-            html += '</div>';
-            document.getElementById('reportResult').innerHTML = html;
-        });
-
-        document.getElementById('printBtn').addEventListener('click', function() {
-            const title = document.getElementById('listTitle').textContent;
-            const income = document.getElementById('totalIncome').textContent;
-            const expense = document.getElementById('totalExpense').textContent;
-            const balance = document.getElementById('balance').textContent;
-            document.getElementById('printArea').innerHTML = '<div style="border-top:2px solid #333; margin-top:15px; padding-top:10px;"><h2>Parish Finance Report - ' + new Date().toLocaleDateString() + '</h2><p>Total Income: ' + income + ' | Total Expenses: ' + expense + ' | Balance: ' + balance + '</p><p>Section: ' + title + '</p></div>';
-            window.print();
-        });
-
-        document.getElementById('csvBtn').addEventListener('click', function() {
-            let csv = 'Type,Name,Category/Type,Amount,Date\n';
-            for (let k in allCollections) {
-                const c = allCollections[k];
-                csv += 'Collection,"' + (c.parish || '') + '","' + (c.type || '') + '",' + (c.amount || 0) + ',"' + (c.date || '') + '"\n';
-            }
-            for (let k in allExpenses) {
-                const e = allExpenses[k];
-                csv += 'Expense,"' + (e.title || '') + '","' + (e.category || '') + '",' + (e.amount || 0) + ',"' + (e.date || '') + '"\n';
-            }
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'parish-finance-' + new Date().toISOString().slice(0,10) + '.csv';
-            a.click();
-        });
-
-        document.getElementById('backupBtn').addEventListener('click', function() {
-            const backup = { collections: allCollections, expenses: allExpenses, backupDate: new Date().toISOString() };
-            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'parish-backup-' + new Date().toISOString().slice(0,10) + '.json';
-            a.click();
-            alert('Backup downloaded!');
-        });
-
-        document.getElementById('restoreBtn').addEventListener('click', function() {
-            const file = document.getElementById('restoreFile').files[0];
-            if (!file) { alert('Please choose a backup file first'); return; }
-            if (!confirm('This will REPLACE all current data. Continue?')) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    const updates = {};
-                    if (data.collections) updates['collections'] = data.collections;
-                    if (data.expenses) updates['expenses'] = data.expenses;
-                    db.ref().update(updates).then(function() {
-                        alert('Restore successful!');
-                        loadAll();
-                    });
-                } catch (err) { alert('Invalid backup file: ' + err.message); }
-            };
-            reader.readAsText(file);
-        });
-
-        loadAll();
-    </script>
-</body>
-</html>
+        // Save collection
+        document.getElementById('save-collection
