@@ -15,7 +15,7 @@ button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;bor
 .it{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee}.d{background:#e74c3c;width:auto;padding:5px 10px;margin:0}
 </style></head><body>
 
-<div class="h"><h1>PARISH FINANCE MANAGER</h1><p>Nsambya Parish</p></div>
+<div class="h"><h1>PARISH FINANCE MANAGER</h1><p>Mpabire Parish</p></div>
 
 <div class="icons">
 <button id="nC" class="a"><span>💰</span>Collections</button>
@@ -27,7 +27,7 @@ button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;bor
 <div class="s"><div><small>Income</small><div id="ti" style="color:#27ae60;font-weight:bold">UGX 0</div></div><div><small>Expenses</small><div id="te" style="color:#e74c3c;font-weight:bold">UGX 0</div></div><div><small>Balance</small><div id="ba" style="color:#2980b9;font-weight:bold">UGX 0</div></div></div>
 
 <div id="pC"><div class="c">
-<label>Sub-parish Name:</label><input id="par" placeholder="e.g. Nsambya East">
+<label>Sub-parish Name:</label><input id="par" placeholder="e.g. Ndolo sub parish">
 <label>Amount (UGX):</label><input id="amt" type="number" placeholder="50000">
 <label>Collection Type:</label>
 <select id="typ"><option>Sunday Collection</option><option>Offertory</option><option>Tithe</option><option>Donation</option><option>Other</option><option value="__C__">✏️ Type Your Own...</option></select>
@@ -75,7 +75,7 @@ function show(x){v=x;document.getElementById('pC').classList.toggle('hid',x!=='C
 nC.onclick=()=>show('C');nE.onclick=()=>show('E');nR.onclick=()=>show('R');nX.onclick=()=>show('X');
 typ.onchange=()=>cw.classList.toggle('hid',typ.value!=='__C__');
 try{if(firebaseConfig.apiKey.indexOf('YOUR_REAL')===0){li.textContent='Paste your real Firebase config to load data.'}else{firebase.initializeApp(firebaseConfig);db=firebase.database();CR=db.ref('collections');ER=db.ref('expenses');load();}}catch(e){li.textContent='Firebase error: '+e.message}
-sC.onclick=()=>{if(!CR)return alert('Firebase not connected');let t=typ.value;if(t==='__C__'){t=ct.value.trim();if(!t)return alert('Type your Collection Type')}if(!par.value.trim()||!amt.value)return alert('Fill Sub-parish and Amount');CR.push({parish:par.value.trim(),amount:Number(amt.value),type:t,date:new Date().toLocaleString(),timestamp:Date.now()}).then(()=>{alert('Collection Saved!');par.value='';amt.value='';ct.value='';load()})};
+sC.onclick=()=>{if(!CR)return alert('Firebase not connected');let t=typ.value;if(t==='__C__'){t=ct.value.trim();if(!t)return alert('Type your Collection Type')}if(!par.value.trim()||!amt.value)return alert('Fill Sub-parish and Amount');CR.push({parish:par.value.trim(),amount:Number(amt.value),type:t,date:new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}),timestamp:Date.now()}).then(()=>{alert('Collection Saved!');par.value='';amt.value='';ct.value='';load()})};
 sE.onclick=()=>{if(!ER)return alert('Firebase not connected');if(!et.value.trim()||!ea.value)return alert('Fill Expense and Amount');ER.push({title:et.value.trim(),amount:Number(ea.value),category:ec.value,date:new Date().toLocaleString(),timestamp:Date.now()}).then(()=>{alert('Expense Saved!');et.value='';ea.value='';load()})};
 se.oninput=render;
 function render(){let s=se.value.toLowerCase(),tot=0,cnt=0;li.innerHTML='';if(v==='C'){for(let k in AC){let o=AC[k];if(s&&!(o.parish||'').toLowerCase().includes(s))continue;tot+=Number(o.amount||0);cnt++;let d=document.createElement('div');d.className='it';d.innerHTML='<span><b>'+o.parish+'</b> - '+o.type+'<br><small>'+o.date+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delC(\''+k+'\')">X</button></span>';li.appendChild(d)}ft.textContent='Showing '+cnt+' - Total: UGX '+tot.toLocaleString();if(!cnt)li.textContent='No collections'}if(v==='E'){for(let k in AE){let o=AE[k];if(s&&!(o.title||'').toLowerCase().includes(s))continue;tot+=Number(o.amount||0);cnt++;let d=document.createElement('div');d.className='it';d.innerHTML='<span><b>'+o.title+'</b> - '+o.category+'<br><small>'+o.date+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delE(\''+k+'\')">X</button></span>';li.appendChild(d)}ft.textContent='Showing '+cnt+' - Total: UGX '+tot.toLocaleString();if(!cnt)li.textContent='No expenses'}}
