@@ -24,10 +24,9 @@ button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;bor
 <button id="nX"><span>📤</span>Export</button>
 </div>
 
-<div class="s"><div><small>Income</small><div id="ti" style="color:#27ae60;font-weight:bold">UGX 0</div></div><div><small>Expenses</small><div id="te" style="color:#e74c3c;font-weight:bold">UGX 0</div></div><div><small>Balance</small><div id="ba" style="color:#2980b9;font-weight:bold">UGX 0</div></div></div>
-
 <div id="pC"><div class="c">
 <label>Sub-parish Name:</label><input id="par" placeholder="e.g. Ndolo sub parish">
+<label>Date:</label><input id="cd" type="date">
 <label>Amount (UGX):</label><input id="amt" type="number" placeholder="50000">
 <label>Collection Type:</label>
 <select id="typ"><option>Sunday Collection</option><option>Offertory</option><option>Tithe</option><option>Donation</option><option>Other</option><option value="__C__">✏️ Type Your Own...</option></select>
@@ -37,6 +36,7 @@ button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;bor
 
 <div id="pE" class="hid"><div class="c">
 <label>Expense For:</label><input id="et" placeholder="e.g. Church Repairs">
+<label>Date:</label><input id="ed" type="date">
 <label>Amount (UGX):</label><input id="ea" type="number" placeholder="100000">
 <label>Category:</label><select id="ec"><option>Maintenance</option><option>Electricity / Water</option><option>Salaries</option><option>Charity</option><option>Transport</option><option>Other</option></select>
 <button id="sE" class="o">Save Expense</button>
@@ -73,12 +73,10 @@ const firebaseConfig = {
 };
 const fmt = d => d ? d.split('-').reverse().join('/') : '';
 function show(x){v=x;document.getElementById('pC').classList.toggle('hid',x!=='C');document.getElementById('pE').classList.toggle('hid',x!=='E');document.getElementById('pR').classList.toggle('hid',x!=='R');document.getElementById('pX').classList.toggle('hid',x!=='X');document.getElementById('lc').classList.toggle('hid',x==='R'||x==='X');['nC','nE','nR','nX'].forEach(id=>document.getElementById(id).classList.remove('a'));document.getElementById('n'+x).classList.add('a');if(x==='C')document.getElementById('lt').textContent='All Collections';if(x==='E')document.getElementById('lt').textContent='All Expenses';render();}
-nC.onclick=()=>show('C');nE.onclick=()=>show('E');nR.onclick=()=>show('R');nX.onclick=()=>show('X');
-typ.onchange=()=>cw.classList.toggle('hid',typ.value!=='__C__');
-try{if(firebaseConfig.apiKey.indexOf('YOUR_REAL')===0){li.textContent='Paste your real Firebase config to load data.'}else{firebase.initializeApp(firebaseConfig);db=firebase.database();CR=db.ref('collections');ER=db.ref('expenses');load();}}catch(e){li.textContent='Firebase error: '+e.message}
-sC.onclick=()=>{if(!CR)return alert('Firebase not connected');let t=typ.value;if(t==='__C__'){t=ct.value.trim();if(!t)return alert('Type your Collection Type')}if(!par.value.trim()||!amt.value)return alert('Fill Sub-parish and Amount');CR.push({parish:par.value.trim(),amount:Number(amt.value),type:t,date:new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}),timestamp:Date.now()}).then(()=>{alert('Collection Saved!');par.value='';amt.value='';ct.value='';load()})};
-sE.onclick=()=>{if(!ER)return alert('Firebase not connected');if(!et.value.trim()||!ea.value)return alert('Fill Expense and Amount');ER.push({title:et.value.trim(),amount:Number(ea.value),category:ec.value,date:new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'})
-,timestamp:Date.now()}).then(()=>{alert('Expense Saved!');et.value='';ea.value='';load()})};
+sC.onclick=()=>{if(!CR)return alert('Firebase not connected');let t=typ.value;if(t==='__C__'){t=ct.value.trim();if(!t)return alert('Type your Collection Type')}if(!par.value.trim()||!cd.value||!amt.value)return alert('Fill Sub-parish, Date and Amount');CR.push({parish:par.value.trim(),amount:Number(amt.value),type:t,date:cd.value,timestamp:new Date(cd.value).getTime()}).then(()=>{alert('Collection Saved!');par.value='';cd.value='';amt.value='';ct.value='';load()})};
+
+sE.onclick=()=>{if(!ER)return alert('Firebase not connected');if(!et.value.trim()||!ed.value||!ea.value)return alert('Fill Expense, Date and Amount');ER.push({title:et.value.trim(),amount:Number(ea.value),category:ec.value,date:ed.value,timestamp:new Date(ed.value).getTime()}).then(()=>{alert('Expense Saved!');et.value='';ed.value='';ea.value='';load()})};
+
 se.oninput=render;
  function render() {
       let s = se.value.toLowerCase(),
@@ -93,7 +91,11 @@ se.oninput=render;
           cnt++;
           let d = document.createElement('div');
           d.className = 'it';
-          d.innerHTML = '<span><b>' + o.parish + '</b> - ' + o.type + '<br><small>' + fmt(o.date) + '</small></span><span>UGX ' + Number(o.amount).toLocaleString() + ' <button class="d" onclick="delC(\'' + k + '\')">X</button></span>';
+         d.innerHTML='<span><b>'+o.parish+'</b> - '+o.type+'<br><small>'+fmt(o.date)+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delC(\''+k+'\')">X</button></span>';
+
+// ...
+
+d.innerHTML='<span><b>'+o.title+'</b> - '+o.category+'<br><small>'+fmt(o.date)+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delE(\''+k+'\')">X</button></span>';
           li.appendChild(d)
         }
         ft.textContent = 'Showing ' + cnt + ' - Total: UGX ' + tot.toLocaleString();
