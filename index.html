@@ -15,7 +15,6 @@ button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;bor
 .it{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee}.d{background:#e74c3c;width:auto;padding:5px 10px;margin:0}
 </style></head><body>
 <div class="h"><h1>PARISH FINANCE MANAGER</h1><p>Mpambire Parish</p></div>
-
 <div class="icons">
 <button id="nC" class="a"><span>💰</span>Collections</button>
 <button id="nE"><span>🧾</span>Expenses</button>
@@ -164,8 +163,7 @@ function render(){
   // ...
   d.innerHTML='<span><b>'+o.title+'</b> - '+o.category+'<br><small>'+fmt(o.date)+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delE(\''+k+'\')">X</button></span>';
   // ...
-}
-  
+}  
 </script>
 </body>
 </html>
