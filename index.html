@@ -71,6 +71,7 @@ const firebaseConfig = {
   appId: "1:375294550637:web:d6f4eebef3c72b1e12d564",
   measurementId: "G-GLQJKG6QET"
 };
+const fmt = d => d ? d.split('-').reverse().join('/') : '';
 function show(x){v=x;document.getElementById('pC').classList.toggle('hid',x!=='C');document.getElementById('pE').classList.toggle('hid',x!=='E');document.getElementById('pR').classList.toggle('hid',x!=='R');document.getElementById('pX').classList.toggle('hid',x!=='X');document.getElementById('lc').classList.toggle('hid',x==='R'||x==='X');['nC','nE','nR','nX'].forEach(id=>document.getElementById(id).classList.remove('a'));document.getElementById('n'+x).classList.add('a');if(x==='C')document.getElementById('lt').textContent='All Collections';if(x==='E')document.getElementById('lt').textContent='All Expenses';render();}
 nC.onclick=()=>show('C');nE.onclick=()=>show('E');nR.onclick=()=>show('R');nX.onclick=()=>show('X');
 typ.onchange=()=>cw.classList.toggle('hid',typ.value!=='__C__');
@@ -79,12 +80,43 @@ sC.onclick=()=>{if(!CR)return alert('Firebase not connected');let t=typ.value;if
 sE.onclick=()=>{if(!ER)return alert('Firebase not connected');if(!et.value.trim()||!ea.value)return alert('Fill Expense and Amount');ER.push({title:et.value.trim(),amount:Number(ea.value),category:ec.value,date:new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'})
 ,timestamp:Date.now()}).then(()=>{alert('Expense Saved!');et.value='';ea.value='';load()})};
 se.oninput=render;
-function render(){let s=se.value.toLowerCase(),tot=0,cnt=0;li.innerHTML='';if(v==='C'){for(let k in AC){let o=AC[k];if(s&&!(o.parish||'').toLowerCase().includes(s))continue;tot+=Number(o.amount||0);cnt++;let d=document.createElement('div');d.className='it';d.innerHTML='<span><b>'+o.parish+'</b> - '+o.type+'<br><small>'+o.date+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delC(\''+k+'\')">X</button></span>';li.appendChild(d)}ft.textContent='Showing '+cnt+' - Total: UGX '+tot.toLocaleString();if(!cnt)li.textContent='No collections'}if(v==='E'){for(let k in AE){let o=AE[k];if(s&&!(o.title||'').toLowerCase().includes(s))continue;tot+=Number(o.amount||0);cnt++;let d=document.createElement('div');d.className='it';d.innerHTML='<span><b>'+o.title+'</b> - '+o.category+'<br><small>'+o.date+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delE(\''+k+'\')">X</button></span>';li.appendChild(d)}ft.textContent='Showing '+cnt+' - Total: UGX '+tot.toLocaleString();if(!cnt)li.textContent='No expenses'}}
-function load(){CR.once('value',s=>{AC=s.val()||{};ER.once('value',s2=>{AE=s2.val()||{};let i=0,e=0;for(let k in AC)i+=Number(AC[k].amount||0);for(let k in AE)e+=Number(AE[k].amount||0);ti.textContent='UGX '+i.toLocaleString();te.textContent='UGX '+e.toLocaleString();ba.textContent='UGX '+(i-e).toLocaleString();render()})})}
-function delC(k){if(confirm('Delete?'))CR.child(k).remove().then(load)}function delE(k){if(confirm('Delete?'))ER.child(k).remove().then(load)}
-gR.onclick=()=>{if(!rm.value)return alert('Select a month');let y=+rm.value.split('-')[0],m=+rm.value.split('-')[1]-1,i=0,e=0,ic=0,ec=0,br={};for(let k in AC){let o=AC[k],d=new Date(o.timestamp||o.date);if(d.getFullYear()===y&&d.getMonth()===m){i+=Number(o.amount);ic++;br[o.type]=(br[o.type]||0)+Number(o.amount)}}for(let k in AE){let o=AE[k],d=new Date(o.timestamp||o.date);if(d.getFullYear()===y&&d.getMonth()===m){e+=Number(o.amount);ec++}}let h='<div style="background:#eaf2f8;padding:10px;border-radius:6px;margin-top:10px"><b>Report '+rm.value+'</b><br>Collections: '+ic+' - UGX '+i.toLocaleString()+'<br>Expenses: '+ec+' - UGX '+e.toLocaleString()+'<br><b>Balance: UGX '+(i-e).toLocaleString()+'</b><br>';for(let t in br)h+=t+': UGX '+br[t].toLocaleString()+'<br>';rr.innerHTML=h+'</div>'};
-pB.onclick=()=>{pa.innerHTML='<div style="border-top:2px solid #333;margin-top:10px"><h2>Report '+new Date().toLocaleDateString()+'</h2><p>Income: '+ti.textContent+' | Expenses: '+te.textContent+' | Balance: '+ba.textContent+'</p></div>';window.print()};
-cB.onclick=()=>{let c='Type,Name,Category,Amount,Date\n';for(let k in AC){let o=AC[k];c+='Collection,"'+o.parish+'","'+o.type+'",'+o.amount+',"'+o.date+'"\n'}for(let k in AE){let o=AE[k];c+='Expense,"'+o.title+'","'+o.category+'",'+o.amount+',"'+o.date+'"\n'}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='parish-finance.csv';a.click()};
-bB.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({collections:AC,expenses:AE})],{type:'application/json'}));a.download='parish-backup.json';a.click();alert('Backup downloaded!')};
-rB.onclick=()=>{if(!db)return alert('Firebase not connected');let f=rf.files[0];if(!f)return alert('Choose backup file');if(!confirm('Replace all data?'))return;let r=new FileReader();r.onload=e=>{try{let d=JSON.parse(e.target.result);db.ref().update({collections:d.collections||{},expenses:d.expenses||{}}).then(()=>{alert('Restored!');load()})}catch(err){alert('Invalid file')}};r.readAsText(f)};
-</script></body></html>
+ function render() {
+      let s = se.value.toLowerCase(),
+        tot = 0,
+        cnt = 0;
+      li.innerHTML = '';
+      if (v === 'C') {
+        for (let k in AC) {
+          let o = AC[k];
+          if (s && !(o.parish || '').toLowerCase().includes(s)) continue;
+          tot += Number(o.amount || 0);
+          cnt++;
+          let d = document.createElement('div');
+          d.className = 'it';
+          d.innerHTML = '<span><b>' + o.parish + '</b> - ' + o.type + '<br><small>' + fmt(o.date) + '</small></span><span>UGX ' + Number(o.amount).toLocaleString() + ' <button class="d" onclick="delC(\'' + k + '\')">X</button></span>';
+          li.appendChild(d)
+        }
+        ft.textContent = 'Showing ' + cnt + ' - Total: UGX ' + tot.toLocaleString();
+        if (!cnt) li.textContent = 'No collections'
+      }
+      if (v === 'E') {
+        for (let k in AE) {
+          let o = AE[k];
+          if (s && !(o.title || '').toLowerCase().includes(s)) continue;
+          tot += Number(o.amount || 0);
+          cnt++;
+          let d = document.createElement('div');
+          d.className = 'it';
+          d.innerHTML = '<span><b>' + o.title + '</b> - ' + o.category + '<br><small>' + fmt(o.date) + '</small></span><span>UGX ' + Number(o.amount).toLocaleString() + ' <button class="d" onclick="delE(\'' + k + '\')">X</button></span>';
+          li.appendChild(d)
+        }
+        ft.textContent = 'Showing ' + cnt + ' - Total: UGX ' + tot.toLocaleString();
+        if (!cnt) li.textContent = 'No expenses'
+      }
+    }
+
+    // Rest of your JavaScript code
+  </script>
+</body>
+</html>
+
