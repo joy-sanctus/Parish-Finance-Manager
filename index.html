@@ -68,66 +68,103 @@ messagingSenderId: "375294550637",
 appId: "1:375294550637:web:d6f4eebef3c72b1e12d564",
 measurementId: "G-GLQJKG6QET"
 };
-let v='C',AC={},AE={},db,CR,ER;
-const fmt=d=>{if(!d)return '';if(d.includes('-'))return d.split('-').reverse().join('/');return d};
-function today(){let t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
-cd.value=today(); ed.value=today();
-  
-function load() {
-  CR.once('value', s => {
-    AC = s.val() || {};
-    ER.once('value', s2 => {
-      AE = s2.val() || {};
-      let i = 0, e = 0;
-      for (let k in AC) i += Number(AC[k].amount || 0);
-      for (let k in AE) e += Number(AE[k].amount || 0);
-      ti.textContent = 'UGX ' + i.toLocaleString();
-      te.textContent = 'UGX ' + e.toLocaleString();
-      ba.textContent = 'UGX ' + (i - e).toLocaleString();
-      render();
-    });
-  });
+let v = 'C',
+  AC = {},
+  AE = {},
+  db, CR, ER;
+const fmt = d => {
+  if (!d) return '';
+  if (d.includes('-')) return d.split('-').reverse().join('/');
+  return d;
+};
+const fmt=d=>d?d.split('-').reverse().join('/'):'';
+function today() {
+  let t = new Date();
+  return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0')
+}
+cd.value = today();
+ed.value = today();
+
+function show(x) {
+  v = x;
+  document.getElementById('pC').classList.toggle('hid', x !== 'C');
+  document.getElementById('pE').classList.toggle('hid', x !== 'E');
+  document.getElementById('pR').classList.toggle('hid', x !== 'R');
+  document.getElementById('pX').classList.toggle('hid', x !== 'X');
+  document.getElementById('lc').classList.toggle('hid', x === 'R' || x === 'X');
+  ['nC', 'nE', 'nR', 'nX'].forEach(id => document.getElementById(id).classList.remove('a'));
+  document.getElementById('n' + x).classList.add('a');
+  if (x === 'C') document.getElementById('lt').textContent = 'All Collections';
+  if (x === 'E') document.getElementById('lt').textContent = 'All Expenses';
+  render();
+}
+nC.onclick = () => show('C');
+nE.onclick = () => show('E');
+nR.onclick = () => show('R');
+nX.onclick = () => show('X');
+typ.onchange = () => cw.classList.toggle('hid', typ.value !== '__C__');
+
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  CR = db.ref('collections');
+  ER = db.ref('expenses');
+  load();
+} catch (e) {
+  li.textContent = 'Firebase error: ' + e.message
 }
 
-function show(x){v=x;document.getElementById('pC').classList.toggle('hid',x!=='C');document.getElementById('pE').classList.toggle('hid',x!=='E');document.getElementById('pR').classList.toggle('hid',x!=='R');document.getElementById('pX').classList.toggle('hid',x!=='X');document.getElementById('lc').classList.toggle('hid',x==='R'||x==='X');['nC','nE','nR','nX'].forEach(id=>document.getElementById(id).classList.remove('a'));document.getElementById('n'+x).classList.add('a');if(x==='C')document.getElementById('lt').textContent='All Collections';if(x==='E')document.getElementById('lt').textContent='All Expenses';render();}
-nC.onclick=()=>show('C');nE.onclick=()=>show('E');nR.onclick=()=>show('R');nX.onclick=()=>show('X');
-typ.onchange=()=>cw.classList.toggle('hid',typ.value!=='__C__');
-try{firebase.initializeApp(firebaseConfig);db=firebase.database();CR=db.ref('collections');ER=db.ref('expenses');load();}catch(e){li.textContent='Firebase error: '+e.message}
+sC.onclick = () => {
+  if (!CR) return alert('Firebase not connected');
+  let t = typ.value;
+  if (t === '__C__') {
+    t = ct.value.trim();
+    if (!t) return alert('Type your Collection Type')
+  }
+  if (!par.value.trim() || !cd.value || !amt.value) return alert('Fill Sub-parish, Date and Amount');
+  CR.push({
+    parish: par.value.trim(),
+    amount: Number(amt.value),
+    type: t,
+    date: cd.value,
+    timestamp: new Date(cd.value + 'T12:00:00').getTime()
+  }).then(() => {
+    alert('Collection Saved!');
+    par.value = '';
+    amt.value = '';
+    ct.value = '';
+    cd.value = today();
+    load()
+  })
+};
 
-function render() {
-  let s = se.value.toLowerCase(),
-    tot = 0,
-    cnt = 0;
-  li.innerHTML = '';
-  if (v === 'C') {
-    for (let k in AC) {
-      let o = AC[k];
-      if (s && !(o.parish || '').toLowerCase().includes(s)) continue;
-      tot += Number(o.amount || 0);
-      cnt++;
-      let d = document.createElement('div');
-      d.className = 'it';
-      d.innerHTML = '<span><b>' + o.parish + '</b> - ' + o.type + '<br><small>' + fmt(o.date) + '</small></span><span>UGX ' + Number(o.amount).toLocaleString() + ' <button class="d" onclick="delC(\'' + k + '\')">X</button></span>';
-      li.appendChild(d)
-    }
-    ft.textContent = 'Showing ' + cnt + ' - Total: UGX ' + tot.toLocaleString();
-    if (!cnt) li.textContent = 'No collections'
-  }
-  if (v === 'E') {
-    for (let k in AE) {
-      let o = AE[k];
-      if (s && !(o.title || '').toLowerCase().includes(s)) continue;
-      tot += Number(o.amount || 0);
-      cnt++;
-      let d = document.createElement('div');
-      d.className = 'it';
-      d.innerHTML = '<span><b>' + o.title + '</b> - ' + o.category + '<br><small>' + fmt(o.date) + '</small></span><span>UGX ' + Number(o.amount).toLocaleString() + ' <button class="d" onclick="delE(\'' + k + '\')">X</button></span>';
-      li.appendChild(d)
-    }
-    ft.textContent = 'Showing ' + cnt + ' - Total: UGX ' + tot.toLocaleString();
-    if (!cnt) li.textContent = 'No expenses'
-  }
+sE.onclick = () => {
+  if (!ER) return alert('Firebase not connected');
+  if (!et.value.trim() || !ed.value || !ea.value) return alert('Fill Expense, Date and Amount');
+  ER.push({
+    title: et.value.trim(),
+    amount: Number(ea.value),
+    category: ec.value,
+    date: ed.value,
+    timestamp: new Date(ed.value + 'T12:00:00').getTime()
+  }).then(() => {
+    alert('Expense Saved!');
+    et.value = '';
+    ea.value = '';
+    ed.value = today();
+    load()
+  })
+};
+
+se.oninput = render;
+function render(){
+  // ...
+  d.innerHTML='<span><b>'+o.parish+'</b> - '+o.type+'<br><small>'+fmt(o.date)+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delC(\''+k+'\')">X</button></span>';
+  // ...
+  d.innerHTML='<span><b>'+o.title+'</b> - '+o.category+'<br><small>'+fmt(o.date)+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delE(\''+k+'\')">X</button></span>';
+  // ...
 }
+
 </script>
 </body>
 </html>
