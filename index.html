@@ -15,18 +15,6 @@ button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;bor
 .it{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee}.d{background:#e74c3c;width:auto;padding:5px 10px;margin:0}
 </style></head><body>
 <div class="h"><h1>PARISH FINANCE MANAGER</h1><p>Mpambire Parish</p></div>
-  <div id="auth-container">
-  <div id="login-form" class="hid">
-    <label>Email:</label><input id="email" type="email">
-    <label>Password:</label><input id="password" type="password">
-    <button id="login-btn">Login</button>
-    <button id="register-btn">Register</button>
-  </div>
-  <div id="user-info" class="hid">
-    <p id="user-email"></p>
-    <button id="logout-btn">Logout</button>
-  </div>
-</div>
 
 <div class="icons">
 <button id="nC" class="a"><span>💰</span>Collections</button>
@@ -178,67 +166,6 @@ function render(){
   // ...
 }
   
-let auth = firebase.auth();
-let currentUser;
-
-// Add this function to handle login
-loginBtn.onclick = () => {
-  auth.signInWithEmailAndPassword(email.value, password.value)
-    .then((userCredential) => {
-      currentUser = userCredential.user;
-      showUserInfo();
-    })
-    .catch((error) => {
-      alert(error.message);
-    });
-};
-
-// Add this function to handle registration
-registerBtn.onclick = () => {
-  auth.createUserWithEmailAndPassword(email.value, password.value)
-    .then((userCredential) => {
-      currentUser = userCredential.user;
-      showUserInfo();
-    })
-    .catch((error) => {
-      alert(error.message);
-    });
-};
-
-// Add this function to handle logout
-logoutBtn.onclick = () => {
-  auth.signOut()
-    .then(() => {
-      currentUser = null;
-      showLoginForm();
-    })
-    .catch((error) => {
-      alert(error.message);
-    });
-};
-
-// Add this function to show user info
-function showUserInfo() {
-  document.getElementById('user-email').textContent = currentUser.email;
-  document.getElementById('user-info').classList.remove('hid');
-  document.getElementById('login-form').classList.add('hid');
-}
-
-// Add this function to show login form
-function showLoginForm() {
-  document.getElementById('login-form').classList.remove('hid');
-  document.getElementById('user-info').classList.add('hid');
-}
-
-// Add this code to check if user is logged in
-auth.onAuthStateChanged((user) => {
-  if (user) {
-    currentUser = user;
-    showUserInfo();
-  } else {
-    showLoginForm();
-  }
-});
 </script>
 </body>
 </html>
