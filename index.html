@@ -9,10 +9,10 @@
 .icons{display:flex;gap:8px;padding:10px}.icons button{background:#fff;border:1px solid #ddd;color:#333;margin:0;padding:12px 2px;font-size:12px}.icons button.a{background:#2c3e50;color:#fff}.icons span{font-size:26px;display:block}
 .s{display:flex;gap:8px;padding:0 10px 10px}.s div{flex:1;background:#fff;padding:10px 3px;border-radius:10px;text-align:center}
 .c{background:#fff;padding:14px;border-radius:10px;margin:0 10px 10px}
-label{display:block;margin-top:9px;font-weight:bold;font-size:14px}input,select{width:100%;padding:11px;margin-top:4px;border:1px solid #ccc;border-radius:7px;background:#fff}
-button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;border:none;border-radius:7px;font-size:16px}
+label{display:block;margin-top:9px;font-weight:bold;font-size:14px}input,select{width:100%;padding:11px;margin-top:4px;border:1px solid #ccc;border-radius:7px}
+button{width:100%;padding:12px;margin-top:10px;background:#27ae60;color:#fff;border:none;border-radius:7px;font-size:16px;cursor:pointer}
 .o{background:#e67e22}.b{background:#2980b9}.hid{display:none!important}
-.it{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee}.d{background:#e74c3c;width:auto;padding:5px 10px;margin:0}
+.it{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee}.d{background:#e74c3c;width:auto;padding:5px 10px;margin:0;cursor:pointer}
 </style></head><body>
 <div class="h"><h1>PARISH FINANCE MANAGER</h1><p>Mpabire Parish</p></div>
 <div class="icons">
@@ -69,26 +69,23 @@ appId: "1:375294550637:web:d6f4eebef3c72b1e12d564",
 measurementId: "G-GLQJKG6QET"
 };
 let v='C',AC={},AE={},db,CR,ER;
-const fmt=d=>{if(!d)return '';if(d.includes('-'))return d.split('-').reverse().join('/');return d};
+const fmt=d=>d?d.split('-').reverse().join('/'):'';
 function today(){let t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 cd.value=today(); ed.value=today();
 
 function show(x){v=x;document.getElementById('pC').classList.toggle('hid',x!=='C');document.getElementById('pE').classList.toggle('hid',x!=='E');document.getElementById('pR').classList.toggle('hid',x!=='R');document.getElementById('pX').classList.toggle('hid',x!=='X');document.getElementById('lc').classList.toggle('hid',x==='R'||x==='X');['nC','nE','nR','nX'].forEach(id=>document.getElementById(id).classList.remove('a'));document.getElementById('n'+x).classList.add('a');if(x==='C')document.getElementById('lt').textContent='All Collections';if(x==='E')document.getElementById('lt').textContent='All Expenses';render();}
-nC.onclick=()=>show('C');nE.onclick=()=>show('E');nR.onclick=()=>show('R');nX.onclick=()=>show('X');
-typ.onchange=()=>cw.classList.toggle('hid',typ.value!=='__C__');
+document.getElementById('nC').onclick=()=>show('C');
+document.getElementById('nE').onclick=()=>show('E');
+document.getElementById('nR').onclick=()=>show('R');
+document.getElementById('nX').onclick=()=>show('X');
+document.getElementById('typ').onchange=()=>document.getElementById('cw').classList.toggle('hid',typ.value!=='__C__');
 try{firebase.initializeApp(firebaseConfig);db=firebase.database();CR=db.ref('collections');ER=db.ref('expenses');load();}catch(e){li.textContent='Firebase error: '+e.message}
 
-sC.onclick=()=>{if(!CR)return alert('Firebase not connected');let t=typ.value;if(t==='__C__'){t=ct.value.trim();if(!t)return alert('Type your Collection Type')}if(!par.value.trim()||!cd.value||!amt.value)return alert('Fill Sub-parish, Date and Amount');CR.push({parish:par.value.trim(),amount:Number(amt.value),type:t,date:cd.value,timestamp:new Date(cd.value+'T12:00:00').getTime()}).then(()=>{alert('Collection Saved!');par.value='';amt.value='';ct.value='';cd.value=today();load()})};
-
-sE.onclick=()=>{if(!ER)return alert('Firebase not connected');if(!et.value.trim()||!ed.value||!ea.value)return alert('Fill Expense, Date and Amount');ER.push({title:et.value.trim(),amount:Number(ea.value),category:ec.value,date:ed.value,timestamp:new Date(ed.value+'T12:00:00').getTime()}).then(()=>{alert('Expense Saved!');et.value='';ea.value='';ed.value=today();load()})};
-
-se.oninput=render;
-function render(){let s=se.value.toLowerCase(),tot=0,cnt=0;li.innerHTML='';if(v==='C'){for(let k in AC){let o=AC[k];if(s&&!(o.parish||'').toLowerCase().includes(s))continue;tot+=Number(o.amount||0);cnt++;let d=document.createElement('div');d.className='it';d.innerHTML='<span><b>'+o.parish+'</b> - '+o.type+'<br><small>'+fmt(o.date)+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delC(\''+k+'\')">X</button></span>';li.appendChild(d)}ft.textContent='Showing '+cnt+' - Total: UGX '+tot.toLocaleString();if(!cnt)li.textContent='No collections'}if(v==='E'){for(let k in AE){let o=AE[k];if(s&&!(o.title||'').toLowerCase().includes(s))continue;tot+=Number(o.amount||0);cnt++;let d=document.createElement('div');d.className='it';d.innerHTML='<span><b>'+o.title+'</b> - '+o.category+'<br><small>'+fmt(o.date)+'</small></span><span>UGX '+Number(o.amount).toLocaleString()+' <button class="d" onclick="delE(\''+k+'\')">X</button></span>';li.appendChild(d)}ft.textContent='Showing '+cnt+' - Total: UGX '+tot.toLocaleString();if(!cnt)li.textContent='No expenses'}}
-function load(){CR.once('value',s=>{AC=s.val()||{};ER.once('value',s2=>{AE=s2.val()||{};let i=0,e=0;for(let k in AC)i+=Number(AC[k].amount||0);for(let k in AE)e+=Number(AE[k].amount||0);ti.textContent='UGX '+i.toLocaleString();te.textContent='UGX '+e.toLocaleString();ba.textContent='UGX '+(i-e).toLocaleString();render()})})}
-function delC(k){if(confirm('Delete?'))CR.child(k).remove().then(load)}function delE(k){if(confirm('Delete?'))ER.child(k).remove().then(load)}
-gR.onclick=()=>{if(!rm.value)return alert('Select a month');let y=+rm.value.split('-')[0],m=+rm.value.split('-')[1]-1,i=0,e=0,ic=0,ec2=0,br={};for(let k in AC){let o=AC[k],d=new Date(o.timestamp);if(d.getFullYear()===y&&d.getMonth()===m){i+=Number(o.amount);ic++;br[o.type]=(br[o.type]||0)+Number(o.amount)}}for(let k in AE){let o=AE[k],d=new Date(o.timestamp);if(d.getFullYear()===y&&d.getMonth()===m){e+=Number(o.amount);ec2++}}let h='<div style="background:#eaf2f8;padding:10px;border-radius:6px;margin-top:10px"><b>Report '+rm.value+'</b><br>Collections: '+ic+' - UGX '+i.toLocaleString()+'<br>Expenses: '+ec2+' - UGX '+e.toLocaleString()+'<br><b>Balance: UGX '+(i-e).toLocaleString()+'</b><br>';for(let t in br)h+=t+': UGX '+br[t].toLocaleString()+'<br>';rr.innerHTML=h+'</div>'};
-pB.onclick=()=>{pa.innerHTML='<div style="border-top:2px solid #333;margin-top:10px"><h2>Report '+fmt(today())+'</h2><p>Income: '+ti.textContent+' | Expenses: '+te.textContent+' | Balance: '+ba.textContent+'</p></div>';window.print()};
-cB.onclick=()=>{let c='Type,Name,Category,Amount,Date\n';for(let k in AC){let o=AC[k];c+='Collection,"'+o.parish+'","'+o.type+'",'+o.amount+',"'+fmt(o.date)+'"\n'}for(let k in AE){let o=AE[k];c+='Expense,"'+o.title+'","'+o.category+'",'+o.amount+',"'+fmt(o.date)+'"\n'}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='parish-finance.csv';a.click()};
-bB.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({collections:AC,expenses:AE})],{type:'application/json'}));a.download='parish-backup.json';a.click();alert('Backup downloaded!')};
-rB.onclick=()=>{if(!db)return alert('Firebase not connected');let f=rf.files[0];if(!f)return alert('Choose backup file');if(!confirm('Replace all data?'))return;let r=new FileReader();r.onload=e=>{try{let d=JSON.parse(e.target.result);db.ref().update({collections:d.collections||{},expenses:d.expenses||{}}).then(()=>{alert('Restored!');load()})}catch(err){alert('Invalid file')}};r.readAsText(f)};
-</script></body></html>
+document.getElementById('sC').onclick=()=>{
+if(!CR)return alert('Firebase not connected');
+let t=typ.value;
+if(t==='__C__'){t=ct.value.trim();if(!t)return alert('Type your Collection Type')}
+if(!par.value.trim()||!cd.value||!amt.value)return alert('Fill Sub-parish, Date and Amount');
+CR.push({parish:par.value.trim(),amount:Number(amt.value),type:t,date:cd.value,timestamp:Date.now()})
+.then(()=>{
+alert
