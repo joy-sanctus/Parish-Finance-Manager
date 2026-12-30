@@ -73,6 +73,22 @@ const fmt=d=>d?d.split('-').reverse().join('/'):'';
 function today(){let t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 cd.value=today(); ed.value=today();
 
+  function load() {
+  CR.once('value', s => {
+    AC = s.val() || {};
+    ER.once('value', s2 => {
+      AE = s2.val() || {};
+      let i = 0, e = 0;
+      for (let k in AC) i += Number(AC[k].amount || 0);
+      for (let k in AE) e += Number(AE[k].amount || 0);
+      ti.textContent = 'UGX ' + i.toLocaleString();
+      te.textContent = 'UGX ' + e.toLocaleString();
+      ba.textContent = 'UGX ' + (i - e).toLocaleString();
+      render();
+    });
+  });
+}
+
 function show(x){v=x;document.getElementById('pC').classList.toggle('hid',x!=='C');document.getElementById('pE').classList.toggle('hid',x!=='E');document.getElementById('pR').classList.toggle('hid',x!=='R');document.getElementById('pX').classList.toggle('hid',x!=='X');document.getElementById('lc').classList.toggle('hid',x==='R'||x==='X');['nC','nE','nR','nX'].forEach(id=>document.getElementById(id).classList.remove('a'));document.getElementById('n'+x).classList.add('a');if(x==='C')document.getElementById('lt').textContent='All Collections';if(x==='E')document.getElementById('lt').textContent='All Expenses';render();}
 document.getElementById('nC').onclick=()=>show('C');
 document.getElementById('nE').onclick=()=>show('E');
