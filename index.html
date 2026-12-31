@@ -80,7 +80,53 @@
     function today(){let t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
     cd.value=today(); ed.value=today();
 
-    // Rest of the JavaScript code...
+    // // ...
+sC.onclick = () => {
+  if (!CR) return alert('Firebase not connected');
+  let t = typ.value;
+  if (t === '__C__') {
+    t = ct.value.trim();
+    if (!t) return alert('Type your Collection Type');
+  }
+  if (!par.value.trim() || !cd.value || !amt.value) return alert('Fill Sub-parish, Date and Amount');
+  CR.push({
+    parish: par.value.trim(),
+    amount: Number(amt.value),
+    type: t,
+    date: cd.value,
+    timestamp: new Date(cd.value).getTime()
+  }).then(() => {
+    alert('Collection Saved!');
+    par.value = '';
+    cd.value = today();
+    amt.value = '';
+    ct.value = '';
+    load();
+  }).catch((error) => {
+    alert('Error saving collection: ' + error.message);
+  });
+};
+
+// ...
+sE.onclick = () => {
+  if (!ER) return alert('Firebase not connected');
+  if (!et.value.trim() || !ed.value || !ea.value) return alert('Fill Expense, Date and Amount');
+  ER.push({
+    title: et.value.trim(),
+    amount: Number(ea.value),
+    category: ec.value,
+    date: ed.value,
+    timestamp: new Date(ed.value).getTime()
+  }).then(() => {
+    alert('Expense Saved!');
+    et.value = '';
+    ed.value = today();
+    ea.value = '';
+    load();
+  }).catch((error) => {
+    alert('Error saving expense: ' + error.message);
+  });
+};
     // ... (same as before)
   </script>
 </body>
